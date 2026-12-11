@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!api(?:/|$)|health$|assets/|images/).*)",
       "destination": "/index.html"
     }
   ],

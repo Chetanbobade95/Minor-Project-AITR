@@ -1,11 +1,38 @@
-import { describe, it, expect } from 'vitest'
-import { getApiBaseUrl, getHealthUrl } from '../utils/apiConfig.js'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { getApiBaseUrl, getHealthUrl, isApiConfigured } from '../utils/apiConfig.js'
 import { calculateBmi, classifyBmi } from '../utils/bmi.js'
 
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
 describe('apiConfig helpers', () => {
-  it('defaults to Vite proxy paths when VITE_API_URL is unset', () => {
+  it('defaults to Vite proxy paths in local dev when VITE_API_URL is unset', () => {
     expect(getApiBaseUrl()).toBe('/api')
     expect(getHealthUrl()).toBe('/health')
+    expect(isApiConfigured()).toBe(true)
+  })
+
+  it('normalizes VITE_API_URL for Render production builds with or without /api suffix', () => {
+    vi.stubEnv('DEV', false)
+    vi.stubEnv('VITE_API_URL', 'https://minor-project-aitr.onrender.com/')
+    expect(getApiBaseUrl()).toBe('https://minor-project-aitr.onrender.com/api')
+    expect(getHealthUrl()).toBe('https://minor-project-aitr.onrender.com/health')
+    expect(isApiConfigured()).toBe(true)
+
+    vi.stubEnv('VITE_API_URL', 'https://minor-project-aitr.onrender.com/api')
+    expect(getApiBaseUrl()).toBe('https://minor-project-aitr.onrender.com/api')
+    expect(getHealthUrl()).toBe('https://minor-project-aitr.onrender.com/health')
+  })
+
+  it('does not silently fall back to relative /api in production builds missing VITE_API_URL', () => {
+    vi.stubEnv('DEV', false)
+    vi.stubEnv('VITE_API_URL', '')
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(isApiConfigured()).toBe(false)
+    expect(getApiBaseUrl()).toBe('')
+    expect(getHealthUrl()).toBe('')
+    spy.mockRestore()
   })
 })
 

@@ -97,6 +97,8 @@ Manifest file: [`frontend/vercel.json`](frontend/vercel.json) (handles SPA rewri
 ## 3. Troubleshooting
 
 - **CORS blocked on browser after Vercel deploy:** Ensure `CORS_ORIGINS` on Render matches the exact `https://...` Vercel origin with **no trailing slash**, then trigger a Render manual redeploy/env reload.
+- **`Doctor login displays incorrect password` (`Invalid username or password.`):** Verify `SEED_DOCTOR_PASSWORD` and `SEED_ADMIN_PASSWORD` in Render Dashboard -> **Environment** match what you are entering (do not leave `.env.example` placeholder text like `replace_with_...`). Restarting Render automatically syncs non-placeholder `SEED_*_PASSWORD` values to PostgreSQL when `SYNC_SEED_PASSWORDS` is enabled (default `true`).
+- **Vercel sends API calls to `/api/...` (`405 Method Not Allowed`):** Confirm `VITE_API_URL=https://minor-project-aitr.onrender.com` is set in Vercel -> **Settings -> Environment Variables** for both **Production** and **Preview**, and trigger a clean **Redeploy**. Use literal `import.meta.env.VITE_API_URL` without optional chaining (`?.`).
 - **Cold-start delay on Render Free Tier:** Free instances sleep after 15 minutes of inactivity and take ~30–50 seconds to wake up and load `.joblib` pipelines; reload once `/health` returns `200`.
 - **Page refresh shows 404 on Vercel:** Verify **Root Directory** is set to `frontend` so Vercel reads `frontend/vercel.json` `rewrites`.
 - **Token invalidation across restarts:** Ensure `AUTH_SECRET_KEY` is configured as a fixed environment variable on Render (never leave unset in cloud containers).

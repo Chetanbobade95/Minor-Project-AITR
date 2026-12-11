@@ -180,8 +180,8 @@ def log_audit(
 
 def ensure_configured_users(db: Session):
     """
-    Create initial accounts only from environment variables when not yet present.
-    Never hardcodes production credentials in source code.
+    Create or sync initial bootstrap accounts from environment variables.
+    Normalizes usernames to lowercase and skips unresolved placeholder values.
     """
     accounts = [
         (
@@ -206,11 +206,22 @@ def ensure_configured_users(db: Session):
             os.getenv("SEED_PATIENT_ID", "P001"),
         ),
     ]
+    sync_existing = os.getenv("SYNC_SEED_PASSWORDS", "true").lower() == "true"
     created = []
-    for uname, pw, fname, role, pid in accounts:
-        if not pw:
+    synced = []
+    for raw_uname, pw, fname, role, pid in accounts:
+        uname = (raw_uname or "").strip().lower()
+        if not uname or not pw:
             continue
-        if db.query(UserDB).filter(UserDB.username == uname).first():
+        if pw.startswith(("change_me_", "replace_with_")):
+            print(f"[AUTH] WARNING: Seed password for '{uname}' uses an unresolved placeholder; skipping.")
+            continue
+        existing = db.query(UserDB).filter(UserDB.username == uname).first()
+        if existing:
+            if sync_existing and (not verify_password(pw, existing.password_hash) or not existing.is_active):
+                existing.password_hash = hash_password(pw)
+                existing.is_active = True
+                synced.append(uname)
             continue
         db.add(UserDB(
             username=uname,
@@ -221,6 +232,9 @@ def ensure_configured_users(db: Session):
             password_hash=hash_password(pw),
         ))
         created.append(uname)
-    if created:
+    if created or synced:
         db.commit()
-        print(f"[AUTH] Seeded configured accounts: {', '.join(created)}")
+        if created:
+            print(f"[AUTH] Seeded configured accounts: {', '.join(created)}")
+        if synced:
+            print(f"[AUTH] Synced password hash from env for seed accounts: {', '.join(synced)}")

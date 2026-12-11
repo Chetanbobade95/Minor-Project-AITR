@@ -4,19 +4,27 @@
  * Never swallows errors or returns fabricated fallback data.
  */
 import axios from 'axios'
-import { getApiBaseUrl, getHealthUrl } from '../utils/apiConfig.js'
+import { getApiBaseUrl, getHealthUrl, isApiConfigured } from '../utils/apiConfig.js'
 
 const BASE_URL = getApiBaseUrl()
 export const TOKEN_STORAGE_KEY = 'medipredict_access_token'
 export const USER_STORAGE_KEY = 'medipredict_user'
 
+const MISSING_PROD_API_MSG =
+  'Backend API URL (VITE_API_URL) is not configured for this production build. Set VITE_API_URL in Vercel and redeploy.'
+
 const apiClient = axios.create({
   baseURL: BASE_URL,
-  timeout: 20000,
+  timeout: 30000,
   headers: { 'Content-Type': 'application/json' },
 })
 
 apiClient.interceptors.request.use((config) => {
+  if (!isApiConfigured() || !BASE_URL) {
+    const err = new Error(MISSING_PROD_API_MSG)
+    err.status = 500
+    return Promise.reject(err)
+  }
   const token = typeof window !== 'undefined' ? localStorage.getItem(TOKEN_STORAGE_KEY) : null
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
@@ -57,7 +65,11 @@ function triggerBlobDownload(blob, filename) {
 
 export const api = {
   async checkHealth() {
-    const res = await axios.get(getHealthUrl(), { timeout: 8000 })
+    const healthUrl = getHealthUrl()
+    if (!healthUrl) {
+      throw new Error(MISSING_PROD_API_MSG)
+    }
+    const res = await axios.get(healthUrl, { timeout: 25000 })
     return res.data
   },
 
