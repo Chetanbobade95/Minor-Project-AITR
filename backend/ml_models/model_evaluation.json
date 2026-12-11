@@ -1,0 +1,786 @@
+{
+  "model_version": "2.0.0",
+  "generated_at": "2026-12-10T17:41:45.096094+00:00",
+  "diabetes": {
+    "selected_model": "Gradient Boosting",
+    "model_version": "2.0.0",
+    "trained_at": "2026-12-10T17:40:33.529492+00:00",
+    "selection_criterion": "Highest held-out test ROC-AUC after 5-fold Stratified CV GridSearchCV",
+    "classification_threshold": 0.5,
+    "best_params": {
+      "learning_rate": 0.03,
+      "max_depth": 3,
+      "n_estimators": 180,
+      "subsample": 0.85
+    },
+    "dataset": {
+      "name": "Pima Indians Diabetes Database (NIDDK / UCI)",
+      "source": "Public benchmark dataset (jbrownlee/Datasets mirror of NIDDK Pima Indians Diabetes)",
+      "license_and_notes": "Publicly available research benchmark; cohort restricted to adult females of Pima Indian heritage aged >=21.",
+      "target_definition": "Cross-sectional binary diabetes indicator (Outcome=1: tested positive for diabetes within 5 years / baseline criteria).",
+      "raw_rows": 768,
+      "duplicates_removed": 0,
+      "outliers_removed": 0,
+      "missing_values_imputed_via_pipeline": {
+        "glucose": 5,
+        "blood_pressure": 35,
+        "skin_thickness": 227,
+        "insulin": 374,
+        "bmi": 11
+      },
+      "clean_rows": 768,
+      "train_rows": 614,
+      "test_rows": 154,
+      "positive_rate_pct": 34.9,
+      "feature_count": 8,
+      "features": [
+        "pregnancies",
+        "glucose",
+        "blood_pressure",
+        "skin_thickness",
+        "insulin",
+        "bmi",
+        "diabetes_pedigree_function",
+        "age"
+      ]
+    },
+    "cv_summary": {
+      "folds": 5,
+      "strategy": "StratifiedKFold",
+      "roc_auc_mean": 0.8324,
+      "roc_auc_std": 0.0185
+    },
+    "train_metrics": {
+      "accuracy": 0.8925,
+      "roc_auc": 0.9598,
+      "f1": 0.8333,
+      "recall": 0.771
+    },
+    "test_metrics": {
+      "accuracy": 0.7532,
+      "precision": 0.6739,
+      "recall": 0.5741,
+      "sensitivity": 0.5741,
+      "specificity": 0.85,
+      "f1": 0.62,
+      "roc_auc": 0.8233,
+      "confusion_matrix": {
+        "tn": 85,
+        "fp": 15,
+        "fn": 23,
+        "tp": 31,
+        "matrix": [
+          [
+            85,
+            15
+          ],
+          [
+            23,
+            31
+          ]
+        ]
+      }
+    },
+    "roc_curve": [
+      {
+        "fpr": 0.0,
+        "tpr": 0.0
+      },
+      {
+        "fpr": 0.0,
+        "tpr": 0.0185
+      },
+      {
+        "fpr": 0.0,
+        "tpr": 0.1481
+      },
+      {
+        "fpr": 0.01,
+        "tpr": 0.1481
+      },
+      {
+        "fpr": 0.01,
+        "tpr": 0.1667
+      },
+      {
+        "fpr": 0.02,
+        "tpr": 0.1667
+      },
+      {
+        "fpr": 0.02,
+        "tpr": 0.1852
+      },
+      {
+        "fpr": 0.04,
+        "tpr": 0.2037
+      },
+      {
+        "fpr": 0.06,
+        "tpr": 0.2037
+      },
+      {
+        "fpr": 0.06,
+        "tpr": 0.3333
+      },
+      {
+        "fpr": 0.07,
+        "tpr": 0.3333
+      },
+      {
+        "fpr": 0.07,
+        "tpr": 0.3704
+      },
+      {
+        "fpr": 0.09,
+        "tpr": 0.3704
+      },
+      {
+        "fpr": 0.11,
+        "tpr": 0.4074
+      },
+      {
+        "fpr": 0.11,
+        "tpr": 0.463
+      },
+      {
+        "fpr": 0.12,
+        "tpr": 0.463
+      },
+      {
+        "fpr": 0.12,
+        "tpr": 0.4815
+      },
+      {
+        "fpr": 0.14,
+        "tpr": 0.4815
+      },
+      {
+        "fpr": 0.14,
+        "tpr": 0.5
+      },
+      {
+        "fpr": 0.15,
+        "tpr": 0.5741
+      },
+      {
+        "fpr": 0.16,
+        "tpr": 0.5741
+      },
+      {
+        "fpr": 0.16,
+        "tpr": 0.6111
+      },
+      {
+        "fpr": 0.17,
+        "tpr": 0.6111
+      },
+      {
+        "fpr": 0.17,
+        "tpr": 0.6296
+      },
+      {
+        "fpr": 0.18,
+        "tpr": 0.6296
+      },
+      {
+        "fpr": 0.19,
+        "tpr": 0.6481
+      },
+      {
+        "fpr": 0.19,
+        "tpr": 0.6852
+      },
+      {
+        "fpr": 0.22,
+        "tpr": 0.6852
+      },
+      {
+        "fpr": 0.22,
+        "tpr": 0.7037
+      },
+      {
+        "fpr": 0.23,
+        "tpr": 0.7037
+      },
+      {
+        "fpr": 0.23,
+        "tpr": 0.7222
+      },
+      {
+        "fpr": 0.25,
+        "tpr": 0.7778
+      },
+      {
+        "fpr": 0.26,
+        "tpr": 0.7778
+      },
+      {
+        "fpr": 0.26,
+        "tpr": 0.8148
+      },
+      {
+        "fpr": 0.27,
+        "tpr": 0.8148
+      },
+      {
+        "fpr": 0.27,
+        "tpr": 0.8519
+      },
+      {
+        "fpr": 0.33,
+        "tpr": 0.8519
+      },
+      {
+        "fpr": 0.34,
+        "tpr": 0.8704
+      },
+      {
+        "fpr": 0.34,
+        "tpr": 0.8889
+      },
+      {
+        "fpr": 0.41,
+        "tpr": 0.8889
+      },
+      {
+        "fpr": 0.41,
+        "tpr": 0.9074
+      },
+      {
+        "fpr": 0.43,
+        "tpr": 0.9074
+      },
+      {
+        "fpr": 0.43,
+        "tpr": 0.9259
+      },
+      {
+        "fpr": 0.55,
+        "tpr": 0.9444
+      },
+      {
+        "fpr": 0.59,
+        "tpr": 0.9444
+      },
+      {
+        "fpr": 0.59,
+        "tpr": 0.963
+      },
+      {
+        "fpr": 0.67,
+        "tpr": 0.963
+      },
+      {
+        "fpr": 0.67,
+        "tpr": 0.9815
+      },
+      {
+        "fpr": 0.91,
+        "tpr": 0.9815
+      },
+      {
+        "fpr": 1.0,
+        "tpr": 1.0
+      }
+    ],
+    "feature_importance": [
+      {
+        "feature": "glucose",
+        "label": "Glucose",
+        "importance": 0.4287
+      },
+      {
+        "feature": "bmi",
+        "label": "BMI",
+        "importance": 0.198
+      },
+      {
+        "feature": "age",
+        "label": "Age",
+        "importance": 0.1135
+      },
+      {
+        "feature": "diabetes_pedigree_function",
+        "label": "Diabetes Pedigree Function",
+        "importance": 0.0952
+      },
+      {
+        "feature": "insulin",
+        "label": "Insulin",
+        "importance": 0.074
+      },
+      {
+        "feature": "pregnancies",
+        "label": "Pregnancies",
+        "importance": 0.0483
+      },
+      {
+        "feature": "blood_pressure",
+        "label": "Blood Pressure (Diastolic)",
+        "importance": 0.023
+      },
+      {
+        "feature": "skin_thickness",
+        "label": "Skin Thickness",
+        "importance": 0.0192
+      }
+    ],
+    "model_comparison": [
+      {
+        "model_name": "Logistic Regression",
+        "is_selected": false,
+        "cv_roc_auc_mean": 0.845,
+        "cv_roc_auc_std": 0.013,
+        "accuracy": 0.7078,
+        "precision": 0.5714,
+        "recall": 0.6667,
+        "sensitivity": 0.6667,
+        "specificity": 0.73,
+        "f1": 0.6154,
+        "roc_auc": 0.8104
+      },
+      {
+        "model_name": "Decision Tree",
+        "is_selected": false,
+        "cv_roc_auc_mean": 0.8025,
+        "cv_roc_auc_std": 0.0246,
+        "accuracy": 0.6818,
+        "precision": 0.5287,
+        "recall": 0.8519,
+        "sensitivity": 0.8519,
+        "specificity": 0.59,
+        "f1": 0.6525,
+        "roc_auc": 0.7773
+      },
+      {
+        "model_name": "Random Forest",
+        "is_selected": false,
+        "cv_roc_auc_mean": 0.8424,
+        "cv_roc_auc_std": 0.0157,
+        "accuracy": 0.7403,
+        "precision": 0.6667,
+        "recall": 0.5185,
+        "sensitivity": 0.5185,
+        "specificity": 0.86,
+        "f1": 0.5833,
+        "roc_auc": 0.8157
+      },
+      {
+        "model_name": "Gradient Boosting",
+        "is_selected": true,
+        "cv_roc_auc_mean": 0.8324,
+        "cv_roc_auc_std": 0.0185,
+        "accuracy": 0.7532,
+        "precision": 0.6739,
+        "recall": 0.5741,
+        "sensitivity": 0.5741,
+        "specificity": 0.85,
+        "f1": 0.62,
+        "roc_auc": 0.8233
+      }
+    ]
+  },
+  "cardiovascular": {
+    "selected_model": "Gradient Boosting",
+    "model_version": "2.0.0",
+    "trained_at": "2026-12-10T17:41:45.069731+00:00",
+    "selection_criterion": "Highest held-out test ROC-AUC after 5-fold Stratified CV GridSearchCV",
+    "classification_threshold": 0.5,
+    "best_params": {
+      "learning_rate": 0.05,
+      "max_depth": 4,
+      "n_estimators": 120,
+      "subsample": 0.85
+    },
+    "dataset": {
+      "name": "Cardiovascular Disease Dataset (Svetlana Ulianova / Kaggle)",
+      "source": "Public cardiovascular examination dataset (70,000 records, 11 clinical/lifestyle attributes)",
+      "license_and_notes": "Publicly available medical examination dataset (ages ~30\u201365). Gender coding: 1=Female, 2=Male (verified via height distribution).",
+      "target_definition": "Presence or absence of cardiovascular disease at medical examination (cardio=1).",
+      "raw_rows": 70000,
+      "duplicates_removed": 24,
+      "outliers_removed": 1366,
+      "missing_values_imputed_via_pipeline": {},
+      "clean_rows": 68610,
+      "train_rows": 54888,
+      "test_rows": 13722,
+      "positive_rate_pct": 49.48,
+      "feature_count": 13,
+      "features": [
+        "age",
+        "gender_code",
+        "height_cm",
+        "weight_kg",
+        "bmi",
+        "systolic_bp",
+        "diastolic_bp",
+        "pulse_pressure",
+        "cholesterol",
+        "glucose",
+        "smoking",
+        "alcohol",
+        "active"
+      ]
+    },
+    "cv_summary": {
+      "folds": 5,
+      "strategy": "StratifiedKFold",
+      "roc_auc_mean": 0.8008,
+      "roc_auc_std": 0.0034
+    },
+    "train_metrics": {
+      "accuracy": 0.7382,
+      "roc_auc": 0.8083,
+      "f1": 0.7234,
+      "recall": 0.6918
+    },
+    "test_metrics": {
+      "accuracy": 0.7381,
+      "precision": 0.7605,
+      "recall": 0.687,
+      "sensitivity": 0.687,
+      "specificity": 0.7881,
+      "f1": 0.7219,
+      "roc_auc": 0.8042,
+      "confusion_matrix": {
+        "tn": 5464,
+        "fp": 1469,
+        "fn": 2125,
+        "tp": 4664,
+        "matrix": [
+          [
+            5464,
+            1469
+          ],
+          [
+            2125,
+            4664
+          ]
+        ]
+      }
+    },
+    "roc_curve": [
+      {
+        "fpr": 0.0,
+        "tpr": 0.0
+      },
+      {
+        "fpr": 0.0079,
+        "tpr": 0.0573
+      },
+      {
+        "fpr": 0.0162,
+        "tpr": 0.1009
+      },
+      {
+        "fpr": 0.0232,
+        "tpr": 0.1449
+      },
+      {
+        "fpr": 0.0317,
+        "tpr": 0.2011
+      },
+      {
+        "fpr": 0.041,
+        "tpr": 0.2357
+      },
+      {
+        "fpr": 0.0477,
+        "tpr": 0.2878
+      },
+      {
+        "fpr": 0.0548,
+        "tpr": 0.3297
+      },
+      {
+        "fpr": 0.0638,
+        "tpr": 0.3731
+      },
+      {
+        "fpr": 0.0721,
+        "tpr": 0.408
+      },
+      {
+        "fpr": 0.0805,
+        "tpr": 0.4369
+      },
+      {
+        "fpr": 0.0897,
+        "tpr": 0.4697
+      },
+      {
+        "fpr": 0.0997,
+        "tpr": 0.5067
+      },
+      {
+        "fpr": 0.1092,
+        "tpr": 0.532
+      },
+      {
+        "fpr": 0.1206,
+        "tpr": 0.5543
+      },
+      {
+        "fpr": 0.1327,
+        "tpr": 0.5798
+      },
+      {
+        "fpr": 0.1451,
+        "tpr": 0.6026
+      },
+      {
+        "fpr": 0.1579,
+        "tpr": 0.6234
+      },
+      {
+        "fpr": 0.1709,
+        "tpr": 0.6397
+      },
+      {
+        "fpr": 0.1879,
+        "tpr": 0.6565
+      },
+      {
+        "fpr": 0.2014,
+        "tpr": 0.6762
+      },
+      {
+        "fpr": 0.2177,
+        "tpr": 0.6911
+      },
+      {
+        "fpr": 0.2314,
+        "tpr": 0.7063
+      },
+      {
+        "fpr": 0.2479,
+        "tpr": 0.7215
+      },
+      {
+        "fpr": 0.2627,
+        "tpr": 0.735
+      },
+      {
+        "fpr": 0.2791,
+        "tpr": 0.7493
+      },
+      {
+        "fpr": 0.2974,
+        "tpr": 0.7626
+      },
+      {
+        "fpr": 0.3153,
+        "tpr": 0.7783
+      },
+      {
+        "fpr": 0.3367,
+        "tpr": 0.792
+      },
+      {
+        "fpr": 0.3541,
+        "tpr": 0.8028
+      },
+      {
+        "fpr": 0.3734,
+        "tpr": 0.8176
+      },
+      {
+        "fpr": 0.3977,
+        "tpr": 0.8303
+      },
+      {
+        "fpr": 0.4194,
+        "tpr": 0.8417
+      },
+      {
+        "fpr": 0.4417,
+        "tpr": 0.8543
+      },
+      {
+        "fpr": 0.466,
+        "tpr": 0.8654
+      },
+      {
+        "fpr": 0.494,
+        "tpr": 0.8761
+      },
+      {
+        "fpr": 0.5207,
+        "tpr": 0.8882
+      },
+      {
+        "fpr": 0.5468,
+        "tpr": 0.8995
+      },
+      {
+        "fpr": 0.5695,
+        "tpr": 0.9094
+      },
+      {
+        "fpr": 0.6006,
+        "tpr": 0.9185
+      },
+      {
+        "fpr": 0.6348,
+        "tpr": 0.9284
+      },
+      {
+        "fpr": 0.671,
+        "tpr": 0.9386
+      },
+      {
+        "fpr": 0.7066,
+        "tpr": 0.9476
+      },
+      {
+        "fpr": 0.7334,
+        "tpr": 0.9567
+      },
+      {
+        "fpr": 0.7626,
+        "tpr": 0.9648
+      },
+      {
+        "fpr": 0.7962,
+        "tpr": 0.9732
+      },
+      {
+        "fpr": 0.8265,
+        "tpr": 0.9819
+      },
+      {
+        "fpr": 0.8728,
+        "tpr": 0.9888
+      },
+      {
+        "fpr": 0.9306,
+        "tpr": 0.9948
+      },
+      {
+        "fpr": 1.0,
+        "tpr": 1.0
+      }
+    ],
+    "feature_importance": [
+      {
+        "feature": "systolic_bp",
+        "label": "Systolic BP",
+        "importance": 0.7215
+      },
+      {
+        "feature": "age",
+        "label": "Age",
+        "importance": 0.1284
+      },
+      {
+        "feature": "cholesterol",
+        "label": "Cholesterol Level",
+        "importance": 0.0756
+      },
+      {
+        "feature": "bmi",
+        "label": "BMI",
+        "importance": 0.0217
+      },
+      {
+        "feature": "weight_kg",
+        "label": "Weight",
+        "importance": 0.0123
+      },
+      {
+        "feature": "diastolic_bp",
+        "label": "Diastolic BP",
+        "importance": 0.0097
+      },
+      {
+        "feature": "glucose",
+        "label": "Glucose Level",
+        "importance": 0.0085
+      },
+      {
+        "feature": "active",
+        "label": "Physical Activity",
+        "importance": 0.0078
+      },
+      {
+        "feature": "pulse_pressure",
+        "label": "Pulse Pressure",
+        "importance": 0.0048
+      },
+      {
+        "feature": "height_cm",
+        "label": "Height",
+        "importance": 0.0037
+      },
+      {
+        "feature": "smoking",
+        "label": "Smoking Status",
+        "importance": 0.0036
+      },
+      {
+        "feature": "alcohol",
+        "label": "Alcohol Consumption",
+        "importance": 0.0012
+      },
+      {
+        "feature": "gender_code",
+        "label": "Gender",
+        "importance": 0.0011
+      }
+    ],
+    "model_comparison": [
+      {
+        "model_name": "Logistic Regression",
+        "is_selected": false,
+        "cv_roc_auc_mean": 0.7904,
+        "cv_roc_auc_std": 0.0042,
+        "accuracy": 0.7288,
+        "precision": 0.7584,
+        "recall": 0.663,
+        "sensitivity": 0.663,
+        "specificity": 0.7932,
+        "f1": 0.7075,
+        "roc_auc": 0.7948
+      },
+      {
+        "model_name": "Decision Tree",
+        "is_selected": false,
+        "cv_roc_auc_mean": 0.792,
+        "cv_roc_auc_std": 0.0041,
+        "accuracy": 0.7304,
+        "precision": 0.7476,
+        "recall": 0.6868,
+        "sensitivity": 0.6868,
+        "specificity": 0.773,
+        "f1": 0.716,
+        "roc_auc": 0.7956
+      },
+      {
+        "model_name": "Random Forest",
+        "is_selected": false,
+        "cv_roc_auc_mean": 0.7998,
+        "cv_roc_auc_std": 0.0031,
+        "accuracy": 0.7366,
+        "precision": 0.7591,
+        "recall": 0.6849,
+        "sensitivity": 0.6849,
+        "specificity": 0.7871,
+        "f1": 0.7201,
+        "roc_auc": 0.8023
+      },
+      {
+        "model_name": "Gradient Boosting",
+        "is_selected": true,
+        "cv_roc_auc_mean": 0.8008,
+        "cv_roc_auc_std": 0.0034,
+        "accuracy": 0.7381,
+        "precision": 0.7605,
+        "recall": 0.687,
+        "sensitivity": 0.687,
+        "specificity": 0.7881,
+        "f1": 0.7219,
+        "roc_auc": 0.8042
+      }
+    ]
+  }
+}

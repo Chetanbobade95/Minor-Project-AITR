@@ -1,0 +1,33 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+.vercel/
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.pytest_cache/
+.mypy_cache/
+coverage/
+
+# Secrets & local databases (NEVER commit)
+.env
+.env.*
+!.env.example
+.local_auth_secret
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Logs, backups, temporary & patient export files
+logs/
+*.log
+*.tmp
+tmp/
+temp/
+.backups/
+*_patients.csv
+*_predictions.csv
+.DS_Store
+Thumbs.db
