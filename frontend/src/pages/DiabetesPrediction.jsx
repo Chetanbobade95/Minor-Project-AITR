@@ -1,20 +1,16 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import React, { useState, useRef, useEffect } from 'react'
 import {
   Activity,
   AlertTriangle,
   CheckCircle,
   TrendingUp,
+  TrendingDown,
   Info,
   Zap,
   ChevronRight,
   RotateCcw,
-  FileText,
-  Brain,
-  Clock,
+  Download,
 } from 'lucide-react'
-import { formatDateTimeIST } from '../utils/indianLocalization'
-import { calculateBmi } from '../utils/bmi'
 import {
   BarChart,
   Bar,
@@ -24,45 +20,28 @@ import {
   ResponsiveContainer,
   RadialBarChart,
   RadialBar,
+  Legend,
   Cell,
-  ReferenceLine,
 } from 'recharts'
 import api from '../services/api'
 import { useApp } from '../context/AppContext'
+import { useLanguage } from '../context/LanguageContext'
 import DemoBanner from '../components/DemoBanner'
 import LoadingSpinner from '../components/LoadingSpinner'
 import RiskBadge from '../components/RiskBadge'
+import ElevatedRiskDoctorAlert from '../components/ElevatedRiskDoctorAlert'
 
-const SAMPLE_INPUT = {
-  pregnancies: '2',
-  glucose: '148',
-  bloodPressure: '72',
-  skinThickness: '35',
-  insulin: '95',
-  heightCm: '162',
-  weightKg: '88',
-  bmi: '33.5',
-  diabetesPedigree: '0.627',
-  age: '50',
-}
+// ─── Constants ────────────────────────────────────────────────────────────────
 
 const INITIAL_FORM = {
-  pregnancies: '0',
+  pregnancies: '',
   glucose: '',
   bloodPressure: '',
-  skinThickness: '20',
-  insulin: '80',
-  heightCm: '',
-  weightKg: '',
+  skinThickness: '',
+  insulin: '',
   bmi: '',
-  diabetesPedigree: '0.5',
+  diabetesPedigree: '',
   age: '',
-}
-
-const RISK_CONFIG = {
-  Low: { color: '#16a34a', bg: 'bg-emerald-50', border: 'border-emerald-200', text: 'text-emerald-800' },
-  Moderate: { color: '#d97706', bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-800' },
-  High: { color: '#dc2626', bg: 'bg-red-50', border: 'border-red-200', text: 'text-red-800' },
 }
 
 const REFERENCE_ROWS = [
@@ -72,48 +51,200 @@ const REFERENCE_ROWS = [
   { parameter: 'Insulin', low: '< 25 μU/mL', borderline: '25–166 μU/mL', high: '> 166 μU/mL' },
 ]
 
+const RISK_CONFIG = {
+  Low: { color: '#16a34a', bg: 'bg-green-50', border: 'border-green-200', text: 'text-green-800', bar: '#16a34a' },
+  Moderate: { color: '#d97706', bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-800', bar: '#d97706' },
+  High: { color: '#dc2626', bg: 'bg-red-50', border: 'border-red-200', text: 'text-red-800', bar: '#dc2626' },
+}
+
+const RECOMMENDATIONS = {
+  High: [
+    { icon: <AlertTriangle className="w-4 h-4 text-red-600" />, text: 'Immediate HbA1c test recommended' },
+    { icon: <ChevronRight className="w-4 h-4 text-red-600" />, text: 'Consult endocrinologist within 2 weeks' },
+    { icon: <ChevronRight className="w-4 h-4 text-red-600" />, text: 'Review diet and physical activity plan' },
+    { icon: <ChevronRight className="w-4 h-4 text-red-600" />, text: 'Consider fasting glucose test' },
+  ],
+  Moderate: [
+    { icon: <Info className="w-4 h-4 text-amber-600" />, text: 'Schedule follow-up glucose test in 3 months' },
+    { icon: <ChevronRight className="w-4 h-4 text-amber-600" />, text: 'Lifestyle intervention recommended' },
+    { icon: <ChevronRight className="w-4 h-4 text-amber-600" />, text: 'Monitor weight and BMI regularly' },
+  ],
+  Low: [
+    { icon: <CheckCircle className="w-4 h-4 text-green-600" />, text: 'Annual screening recommended' },
+    { icon: <ChevronRight className="w-4 h-4 text-green-600" />, text: 'Maintain healthy lifestyle habits' },
+    { icon: <ChevronRight className="w-4 h-4 text-green-600" />, text: 'Return if symptoms develop' },
+  ],
+}
+
+// ─── Helper: resolve risk level from probability (0-100) ───────────────────────
+
+function resolveRiskLevel(pct) {
+  if (pct >= 65) return 'High'
+  if (pct >= 35) return 'Moderate'
+  return 'Low'
+}
+
+// ─── Sub-components ───────────────────────────────────────────────────────────
+
+function FormField({ label, name, value, onChange, min, max, step = 1, hint, unit }) {
+  const showUnit = unit && !String(label || '').includes('(')
+  return (
+    <div className="space-y-1">
+      <label className="medical-label flex items-center gap-1">
+        {label}
+        {showUnit && <span className="text-xs text-slate-400 font-normal">({unit})</span>}
+      </label>
+      <input
+        type="number"
+        name={name}
+        value={value}
+        onChange={onChange}
+        min={min}
+        max={max}
+        step={step}
+        placeholder={`${min} – ${max}`}
+        className="medical-input"
+      />
+      {hint && (
+        <p className="text-xs text-slate-500 flex items-start gap-1">
+          <Info className="w-3 h-3 mt-0.5 flex-shrink-0 text-teal-500" />
+          {hint}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function ReferenceTable({ open, onToggle }) {
+  const { t, trTerm } = useLanguage()
+  return (
+    <div className="mt-4 rounded-lg border border-slate-200 overflow-hidden">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="w-full flex items-center justify-between px-4 py-2.5 bg-slate-50 text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+      >
+        <span className="flex items-center gap-2">
+          <Info className="w-4 h-4 text-teal-500" />
+          {t('common.referenceValues')}
+        </span>
+        <ChevronRight
+          className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${open ? 'rotate-90' : ''}`}
+        />
+      </button>
+      {open && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="bg-slate-100">
+                <th className="text-left px-3 py-2 font-semibold text-slate-600">{t('scanner.colParam')}</th>
+                <th className="text-left px-3 py-2 font-semibold text-green-700">{t('common.normal')}</th>
+                <th className="text-left px-3 py-2 font-semibold text-amber-700">{t('common.borderline')}</th>
+                <th className="text-left px-3 py-2 font-semibold text-red-700">{t('common.highRisk')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {REFERENCE_ROWS.map((row) => (
+                <tr key={row.parameter} className="border-t border-slate-100">
+                  <td className="px-3 py-2 text-slate-700 font-medium">{trTerm(row.parameter)}</td>
+                  <td className="px-3 py-2 text-green-700">{row.low}</td>
+                  <td className="px-3 py-2 text-amber-700">{row.borderline}</td>
+                  <td className="px-3 py-2 text-red-700">{row.high}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Radial gauge showing risk percentage (expects normalized 0-100 pct)
 function RiskGauge({ probability, riskLevel }) {
-  const pct = Math.round(probability)
-  const cfg = RISK_CONFIG[riskLevel] || RISK_CONFIG.Low
+  const { t } = useLanguage()
+  const pct = probability > 1 ? Math.round(probability) : Math.round(probability * 100)
+  const cfg = RISK_CONFIG[riskLevel]
+
   const data = [
     { name: 'Risk', value: pct, fill: cfg.color },
-    { name: 'Remaining', value: Math.max(0, 100 - pct), fill: '#e2e8f0' },
+    { name: 'Remaining', value: 100 - pct, fill: '#e2e8f0' },
   ]
+
   return (
-    <div className="relative w-44 h-44 mx-auto">
-      <RadialBarChart width={176} height={176} cx={88} cy={88} innerRadius={60} outerRadius={82} startAngle={90} endAngle={-270} data={data} barSize={18}>
-        <RadialBar dataKey="value" cornerRadius={9} />
-      </RadialBarChart>
-      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-        <span className="text-4xl font-black" style={{ color: cfg.color }}>{pct}%</span>
-        <span className="text-xs text-slate-500 mt-0.5">model score</span>
+    <div className="relative flex flex-col items-center">
+      <div className="relative w-44 h-44">
+        <RadialBarChart
+          width={176}
+          height={176}
+          cx={88}
+          cy={88}
+          innerRadius={60}
+          outerRadius={82}
+          startAngle={90}
+          endAngle={-270}
+          data={data}
+          barSize={18}
+        >
+          <RadialBar dataKey="value" cornerRadius={9} isAnimationActive />
+        </RadialBarChart>
+        {/* Centre label */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+          <span className="text-4xl font-black" style={{ color: cfg.color }}>
+            {pct}%
+          </span>
+          <span className="text-xs text-slate-500 mt-0.5">{t('common.riskScore')}</span>
+        </div>
       </div>
     </div>
   )
 }
 
+// Horizontal bar chart for contributing factors
 function FactorsChart({ factors }) {
-  if (!factors?.length) return null
+  const { t, trTerm } = useLanguage()
+  if (!factors || factors.length === 0) return null
+
+  const totalContrib = factors.reduce((s, f) => s + Math.abs(f.contribution || 0), 0) || 1
   const chartData = factors.map((f) => ({
-    name: f.name,
-    shap: f.shap_value != null ? f.shap_value : (f.direction === 'positive' ? f.contribution : -f.contribution),
+    name: trTerm(f.name),
+    contribution: Math.round((Math.abs(f.contribution) / totalContrib) * 1000) / 1000,
+    positive: f.contribution > 0,
     rawValue: f.value,
-    unit: f.unit,
   }))
-  const maxAbs = Math.max(0.1, ...chartData.map((d) => Math.abs(d.shap)))
+
+  const CustomTooltip = ({ active, payload }) => {
+    if (active && payload && payload.length) {
+      const d = chartData.find((c) => c.name === payload[0]?.payload?.name)
+      return (
+        <div className="bg-white border border-slate-200 shadow-lg rounded-lg p-3 text-xs">
+          <p className="font-semibold text-slate-800 mb-1">{payload[0]?.payload?.name}</p>
+          <p className="text-slate-600">
+            {t('common.contribution')}: <span className="font-bold">{(payload[0]?.value * 100).toFixed(1)}%</span>
+          </p>
+          {d?.rawValue !== undefined && (
+            <p className="text-slate-600">
+              {t('common.value')}: <span className="font-bold">{d.rawValue}</span>
+            </p>
+          )}
+          <p className={d?.positive ? 'text-red-600 font-medium mt-1' : 'text-green-600 font-medium mt-1'}>
+            {d?.positive ? `▲ ${t('common.increasesRisk')}` : `▼ ${t('common.decreasesRisk')}`}
+          </p>
+        </div>
+      )
+    }
+    return null
+  }
 
   return (
-    <ResponsiveContainer width="100%" height={Math.max(200, chartData.length * 34)}>
-      <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 24, left: 10, bottom: 4 }}>
-        <XAxis type="number" domain={[-maxAbs * 1.15, maxAbs * 1.15]} tickFormatter={(v) => v.toFixed(2)} tick={{ fontSize: 11 }} />
-        <YAxis type="category" dataKey="name" width={145} tick={{ fontSize: 11 }} />
-        <ReferenceLine x={0} stroke="#64748b" />
-        <Tooltip
-          formatter={(val, _, item) => [`${val >= 0 ? '+' : ''}${Number(val).toFixed(4)} (${item.payload.rawValue} ${item.payload.unit || ''})`, 'SHAP']}
-        />
-        <Bar dataKey="shap" radius={[0, 4, 4, 0]}>
-          {chartData.map((entry, idx) => (
-            <Cell key={idx} fill={entry.shap >= 0 ? '#ef4444' : '#0d9488'} />
+    <ResponsiveContainer width="100%" height={Math.max(180, chartData.length * 36)}>
+      <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
+        <XAxis type="number" domain={[0, 1]} tickFormatter={(v) => `${(v * 100).toFixed(0)}%`} tick={{ fontSize: 11 }} />
+        <YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 11 }} />
+        <Tooltip content={<CustomTooltip />} />
+        <Bar dataKey="contribution" radius={[0, 4, 4, 0]}>
+          {chartData.map((entry, index) => (
+            <Cell key={`cell-${index}`} fill={entry.positive ? '#ef4444' : '#16a34a'} />
           ))}
         </Bar>
       </BarChart>
@@ -121,366 +252,457 @@ function FactorsChart({ factors }) {
   )
 }
 
-export default function DiabetesPrediction() {
-  const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const { patients, updateRiskAssessment, refreshCoreData } = useApp()
+function Recommendations({ riskLevel }) {
+  const { td } = useLanguage()
+  const items = RECOMMENDATIONS[riskLevel] || RECOMMENDATIONS.Low
+  const cfg = RISK_CONFIG[riskLevel]
+  return (
+    <ul className="space-y-2">
+      {items.map((item, i) => (
+        <li key={i} className={`flex items-start gap-2 rounded-lg px-3 py-2 ${cfg.bg} ${cfg.border} border`}>
+          <span className="mt-0.5 flex-shrink-0">{item.icon}</span>
+          <span className={`text-sm ${cfg.text}`}>{td(item.text)}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
-  const [selectedPatientId, setSelectedPatientId] = useState(searchParams.get('patientId') || '')
+// ─── Main Page ─────────────────────────────────────────────────────────────────
+
+export default function DiabetesPrediction() {
+  const { updateRiskAssessment, user } = useApp()
+  const { t, td, trRisk, isHindi } = useLanguage()
+  const profile = user?.patient_profile
   const [form, setForm] = useState(INITIAL_FORM)
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
-  const [history, setHistory] = useState([])
   const [error, setError] = useState(null)
   const [refOpen, setRefOpen] = useState(false)
   const resultsRef = useRef(null)
+  const prefilledRef = useRef(false)
 
-  // Prefill from selected patient
   useEffect(() => {
-    if (!selectedPatientId) {
-      setHistory([])
-      return
-    }
-    const p = patients.find((x) => x.id === selectedPatientId)
-    if (p) {
+    if (profile && !prefilledRef.current) {
+      prefilledRef.current = true
       setForm((prev) => ({
         ...prev,
-        age: p.age ? String(p.age) : prev.age,
-        heightCm: p.height_cm ? String(p.height_cm) : '',
-        weightKg: p.weight_kg ? String(p.weight_kg) : '',
-        bmi: p.bmi ? String(p.bmi) : prev.bmi,
-        bloodPressure: p.diastolic_bp ? String(p.diastolic_bp) : prev.bloodPressure,
+        age: profile.age ? String(profile.age) : prev.age,
+        bmi: profile.bmi ? String(profile.bmi) : prev.bmi,
+        bloodPressure: profile.diastolic_bp ? String(profile.diastolic_bp) : prev.bloodPressure,
       }))
     }
-    api.getPredictionHistory({ patient_id: selectedPatientId, prediction_type: 'diabetes', limit: 5 })
-      .then(setHistory)
-      .catch(() => {})
-  }, [selectedPatientId, patients])
+  }, [profile])
+
+  // ── Form helpers ──────────────────────────────────────────────────────────
 
   const handleChange = (e) => {
     const { name, value } = e.target
-    setForm((prev) => {
-      const next = { ...prev, [name]: value }
-      if (name === 'heightCm' || name === 'weightKg') {
-        const calc = calculateBmi(
-          name === 'weightKg' ? value : prev.weightKg,
-          name === 'heightCm' ? value : prev.heightCm
-        )
-        if (calc != null) next.bmi = calc.toFixed(1)
-      }
-      return next
-    })
+    setForm((prev) => ({ ...prev, [name]: value }))
+  }
+
+  const handleReset = () => {
+    setForm(INITIAL_FORM)
+    setResult(null)
     setError(null)
   }
 
+  // ── Prediction ────────────────────────────────────────────────────────────
+
   const handlePredict = async (e) => {
     e.preventDefault()
-    if (!form.glucose || !form.bmi || !form.age || !form.bloodPressure) {
-      setError('Please enter Glucose, Diastolic Blood Pressure, BMI, and Age.')
-      return
-    }
     setLoading(true)
     setError(null)
+    setResult(null)
+
     try {
       const payload = {
-        patient_id: selectedPatientId || null,
+        patient_id: profile?.id || undefined,
         pregnancies: parseFloat(form.pregnancies) || 0,
         glucose: parseFloat(form.glucose),
         blood_pressure: parseFloat(form.bloodPressure),
         skin_thickness: parseFloat(form.skinThickness) || 0,
         insulin: parseFloat(form.insulin) || 0,
         bmi: parseFloat(form.bmi),
-        diabetes_pedigree_function: parseFloat(form.diabetesPedigree) || 0.5,
-        age: parseInt(form.age, 10),
+        diabetes_pedigree_function: parseFloat(form.diabetesPedigree) || 0,
+        diabetesPedigreeFunction: parseFloat(form.diabetesPedigree) || 0,
+        age: parseInt(form.age),
       }
+
       const data = await api.predictDiabetes(payload)
       setResult(data)
+
+      const rawP = data?.probability ?? data?.risk_probability ?? 0
+      const pctP = rawP > 1 ? Math.round(rawP) : Math.round(rawP * 100)
+      const resolvedLvl = data?.level || data?.risk_level || resolveRiskLevel(pctP)
       updateRiskAssessment('diabetes', {
-        level: data.level,
-        probability: Math.round(data.probability),
-        timestamp: data.created_at,
+        level: resolvedLvl,
+        probability: pctP,
+        timestamp: new Date().toISOString(),
       })
-      await refreshCoreData()
-      if (selectedPatientId) {
-        api.getPredictionHistory({ patient_id: selectedPatientId, prediction_type: 'diabetes', limit: 5 })
-          .then(setHistory)
-          .catch(() => {})
-      }
-      setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100)
+
+      // Scroll results into view on mobile
+      setTimeout(() => {
+        resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 100)
     } catch (err) {
-      setError(err.message || 'Prediction failed.')
+      setError(err?.message || 'Prediction failed. Please check inputs and try again.')
     } finally {
       setLoading(false)
     }
   }
 
-  const cfg = result ? RISK_CONFIG[result.level] || RISK_CONFIG.Low : null
+  // ── Derived values from result ────────────────────────────────────────────
+
+  const rawProb = result?.probability ?? result?.risk_probability ?? null
+  const probability =
+    rawProb !== null
+      ? (rawProb > 1 ? Math.round(rawProb) : Math.round(rawProb * 100))
+      : null
+  const riskLevel =
+    result?.level ||
+    result?.risk_level ||
+    (probability !== null ? resolveRiskLevel(probability) : null)
+  const factors = result?.factors || result?.contributing_factors || result?.feature_importance || []
+  const cfg = riskLevel ? RISK_CONFIG[riskLevel] : null
+
+  // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-6 pb-10">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-teal-50/30 pb-12">
       <DemoBanner />
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1e3a5f] flex items-center gap-2">
-            <Activity className="w-6 h-6 text-teal-600" />
-            Type-2 Diabetes Risk Screening
-          </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Trained Gradient Boosting pipeline (Pima Indians Diabetes cohort) with real SHAP explanations.
-          </p>
+      {/* ── Page Header ───────────────────────────────────────────────────── */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-navy-900 flex items-center gap-2">
+              <Activity className="w-7 h-7 text-teal-500" />
+              {t('diabetes.title')}
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              {t('diabetes.subtitle')}
+            </p>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setForm(SAMPLE_INPUT)
-            setResult(null)
-            setError(null)
-          }}
-          className="btn-outline text-xs self-start"
-        >
-          <Zap className="w-4 h-4 text-teal-600" />
-          Fill Sample Input
-        </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        {/* Form */}
-        <div className="medical-card p-0 overflow-hidden">
-          <div className="px-6 py-4 bg-[#1e3a5f] text-white">
-            <h2 className="text-base font-bold">Clinical Parameters</h2>
-            <p className="text-xs text-slate-300 mt-0.5">Select a registered patient to link and persist this assessment</p>
+      {/* ── 2-Column Layout ───────────────────────────────────────────────── */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+
+          {/* ════════════════════════════════════════════════════════════════
+              LEFT COLUMN – INPUT FORM
+          ════════════════════════════════════════════════════════════════ */}
+          <div className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-navy-900 to-teal-700 text-white">
+              <h2 className="text-lg font-bold flex items-center gap-2">
+                <Activity className="w-5 h-5 text-teal-300" />
+                {isHindi ? 'मरीज स्वास्थ्य पैरामीटर' : 'Patient Health Parameters'}
+              </h2>
+              <p className="text-xs text-teal-100 mt-0.5">
+                {profile?.id ? `${t('diabetes.patientLinked')}: ${profile.id}` : (isHindi ? 'सटीक आकलन के लिए सभी प्रासंगिक मान भरें' : 'Fill in all relevant fields for accurate assessment')}
+              </p>
+            </div>
+
+            <form onSubmit={handlePredict} className="p-6 space-y-5">
+              {/* Row: Pregnancies + Glucose */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                  label={t('diabetes.pregnancies')}
+                  name="pregnancies"
+                  value={form.pregnancies}
+                  onChange={handleChange}
+                  min={0}
+                  max={20}
+                  hint={isHindi ? 'यदि लागू न हो तो 0 दर्ज करें' : 'Enter 0 if not applicable'}
+                />
+                <FormField
+                  label={t('diabetes.glucose')}
+                  name="glucose"
+                  value={form.glucose}
+                  onChange={handleChange}
+                  min={50}
+                  max={500}
+                  unit="mg/dL"
+                  hint={isHindi ? 'सामान्य <100 · प्रीडायबिटीज 100–125 · मधुमेह ≥126' : 'Normal <100 · Prediabetes 100–125 · Diabetes >126'}
+                />
+              </div>
+
+              {/* Row: Blood Pressure + Skin Thickness */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                  label={t('diabetes.bloodPressure')}
+                  name="bloodPressure"
+                  value={form.bloodPressure}
+                  onChange={handleChange}
+                  min={40}
+                  max={120}
+                  unit="mmHg"
+                />
+                <FormField
+                  label={t('diabetes.skinThickness')}
+                  name="skinThickness"
+                  value={form.skinThickness}
+                  onChange={handleChange}
+                  min={0}
+                  max={100}
+                  unit="mm"
+                />
+              </div>
+
+              {/* Row: Insulin + BMI */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                  label={t('diabetes.insulin')}
+                  name="insulin"
+                  value={form.insulin}
+                  onChange={handleChange}
+                  min={0}
+                  max={900}
+                  unit="μU/mL"
+                />
+                <FormField
+                  label={t('diabetes.bmi')}
+                  name="bmi"
+                  value={form.bmi}
+                  onChange={handleChange}
+                  min={10}
+                  max={70}
+                  step={0.01}
+                  unit="kg/m²"
+                />
+              </div>
+
+              {/* Row: Pedigree + Age */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                  label={t('diabetes.dpf')}
+                  name="diabetesPedigree"
+                  value={form.diabetesPedigree}
+                  onChange={handleChange}
+                  min={0}
+                  max={2.5}
+                  step={0.001}
+                  hint={isHindi ? 'पारिवारिक इतिहास स्कोर (0.000 – 2.500)' : 'Family history score (0.000 – 2.500)'}
+                />
+                <FormField
+                  label={t('diabetes.age')}
+                  name="age"
+                  value={form.age}
+                  onChange={handleChange}
+                  min={1}
+                  max={120}
+                  unit={t('common.years')}
+                />
+              </div>
+
+              {/* Reference Values collapsible */}
+              <ReferenceTable open={refOpen} onToggle={() => setRefOpen((o) => !o)} />
+
+              {/* Error banner */}
+              {error && (
+                <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
+                  <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                  {td(error)}
+                </div>
+              )}
+
+              {/* Predict Button */}
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-base shadow-md transition-all duration-200 hover:shadow-lg"
+              >
+                {loading ? (
+                  <>
+                    <svg className="animate-spin w-5 h-5" viewBox="0 0 24 24" fill="none">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                    </svg>
+                    {t('diabetes.predicting')}
+                  </>
+                ) : (
+                  <>
+                    {t('diabetes.predictBtn')}
+                  </>
+                )}
+              </button>
+            </form>
           </div>
 
-          <form onSubmit={handlePredict} className="p-6 space-y-4">
-            <div>
-              <label className="medical-label">Patient Record (Recommended)</label>
-              <select
-                value={selectedPatientId}
-                onChange={(e) => setSelectedPatientId(e.target.value)}
-                className="medical-select"
-              >
-                <option value="">Ad-hoc Assessment (not linked to patient)</option>
-                {patients.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.id}) · {p.age}y {p.gender}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {/* ════════════════════════════════════════════════════════════════
+              RIGHT COLUMN – RESULTS PANEL
+          ════════════════════════════════════════════════════════════════ */}
+          <div ref={resultsRef} className="space-y-5">
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="medical-label">Glucose (mg/dL) *</label>
-                <input type="number" step="0.1" name="glucose" value={form.glucose} onChange={handleChange} min={20} max={500} placeholder="e.g. 148" className="medical-input" required />
-              </div>
-              <div>
-                <label className="medical-label">Diastolic BP (mmHg) *</label>
-                <input type="number" name="bloodPressure" value={form.bloodPressure} onChange={handleChange} min={30} max={200} placeholder="e.g. 72" className="medical-input" required />
-              </div>
-              <div>
-                <label className="medical-label">Height (cm) — BMI helper</label>
-                <input type="number" step="0.1" name="heightCm" value={form.heightCm} onChange={handleChange} min={50} max={250} placeholder="Optional auto-BMI" className="medical-input" />
-              </div>
-              <div>
-                <label className="medical-label">Weight (kg) — BMI helper</label>
-                <input type="number" step="0.1" name="weightKg" value={form.weightKg} onChange={handleChange} min={1} max={300} placeholder="Optional auto-BMI" className="medical-input" />
-              </div>
-              <div>
-                <label className="medical-label">BMI (kg/m²) *</label>
-                <input type="number" step="0.1" name="bmi" value={form.bmi} onChange={handleChange} min={10} max={70} placeholder="e.g. 33.5" className="medical-input" required />
-              </div>
-              <div>
-                <label className="medical-label">Age (years) *</label>
-                <input type="number" name="age" value={form.age} onChange={handleChange} min={1} max={120} placeholder="e.g. 50" className="medical-input" required />
-              </div>
-              <div>
-                <label className="medical-label">Pregnancies</label>
-                <input type="number" name="pregnancies" value={form.pregnancies} onChange={handleChange} min={0} max={20} className="medical-input" />
-              </div>
-              <div>
-                <label className="medical-label">Insulin (μU/mL)</label>
-                <input type="number" step="0.1" name="insulin" value={form.insulin} onChange={handleChange} min={0} max={900} className="medical-input" />
-              </div>
-              <div>
-                <label className="medical-label">Skin Thickness (mm)</label>
-                <input type="number" step="0.1" name="skinThickness" value={form.skinThickness} onChange={handleChange} min={0} max={100} className="medical-input" />
-              </div>
-              <div>
-                <label className="medical-label">Diabetes Pedigree (0–2.5)</label>
-                <input type="number" step="0.001" name="diabetesPedigree" value={form.diabetesPedigree} onChange={handleChange} min={0} max={2.5} className="medical-input" />
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-slate-200 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setRefOpen((v) => !v)}
-                className="w-full flex items-center justify-between px-4 py-2 bg-slate-50 text-xs font-semibold text-slate-700"
-              >
-                <span className="flex items-center gap-1.5"><Info size={14} className="text-teal-600" /> Clinical Reference Ranges</span>
-                <ChevronRight size={14} className={`transition-transform ${refOpen ? 'rotate-90' : ''}`} />
-              </button>
-              {refOpen && (
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="bg-slate-100 text-slate-600">
-                      <th className="px-3 py-1.5 text-left">Parameter</th>
-                      <th className="px-3 py-1.5 text-left">Normal</th>
-                      <th className="px-3 py-1.5 text-left">Borderline</th>
-                      <th className="px-3 py-1.5 text-left">High</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {REFERENCE_ROWS.map((r) => (
-                      <tr key={r.parameter} className="border-t border-slate-100">
-                        <td className="px-3 py-1.5 font-medium">{r.parameter}</td>
-                        <td className="px-3 py-1.5 text-emerald-700">{r.low}</td>
-                        <td className="px-3 py-1.5 text-amber-700">{r.borderline}</td>
-                        <td className="px-3 py-1.5 text-red-700">{r.high}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-
-            {error && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
-                <AlertTriangle size={15} className="flex-shrink-0 mt-0.5" />
-                <span>{error}</span>
+            {/* ── PLACEHOLDER ──────────────────────────────────────────── */}
+            {!loading && !result && (
+              <div className="bg-white rounded-2xl shadow-md border border-slate-100 flex flex-col items-center justify-center py-20 px-8 text-center">
+                <div className="relative mb-6">
+                  <div className="w-24 h-24 rounded-full bg-teal-50 flex items-center justify-center">
+                    <Activity className="w-12 h-12 text-teal-300" />
+                  </div>
+                  <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-navy-100 flex items-center justify-center border-2 border-white">
+                    <Zap className="w-4 h-4 text-teal-500" />
+                  </div>
+                </div>
+                <h3 className="text-lg font-bold text-slate-700 mb-2">{isHindi ? 'AI जोखिम आकलन' : 'AI Risk Assessment'}</h3>
+                <p className="text-sm text-slate-400 max-w-xs leading-relaxed">
+                  {isHindi
+                    ? 'मरीज के स्वास्थ्य माप दर्ज करें और AI जोखिम आकलन व क्लिनिकल सलाह देखने के लिए बटन दबाएं।'
+                    : <>Enter patient parameters and click <span className="font-semibold text-teal-600">{t('diabetes.predictBtn')}</span> to see the AI-powered risk assessment and clinical recommendations.</>}
+                </p>
+                <div className="mt-6 flex flex-wrap justify-center gap-3 text-xs text-slate-400">
+                  {['Glucose', 'BMI', 'Age', 'Insulin', 'Blood Pressure'].map((tag) => (
+                    <span key={tag} className="px-2.5 py-1 rounded-full bg-slate-100">
+                      {td(tag)}
+                    </span>
+                  ))}
+                </div>
               </div>
             )}
 
-            <div className="flex gap-3">
-              <button type="submit" disabled={loading} className="btn-teal flex-1 justify-center py-3 text-sm font-semibold">
-                {loading ? 'Running ML Pipeline…' : 'Run Diabetes Prediction'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setForm(INITIAL_FORM)
-                  setResult(null)
-                  setError(null)
-                }}
-                className="btn-outline px-4"
-                title="Reset form"
-              >
-                <RotateCcw size={15} />
-              </button>
-            </div>
-          </form>
-        </div>
-
-        {/* Results */}
-        <div ref={resultsRef} className="space-y-5">
-          {!loading && !result && (
-            <div className="medical-card text-center py-16">
-              <Activity className="w-12 h-12 text-teal-400 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-[#1e3a5f]">Ready for ML Screening</h3>
-              <p className="text-xs text-slate-500 max-w-xs mx-auto mt-1">
-                Enter patient measurements and run the trained Gradient Boosting classifier to view probability, SHAP attributions, and recommendations.
-              </p>
-            </div>
-          )}
-
-          {loading && (
-            <div className="medical-card">
-              <LoadingSpinner message="Computing ML prediction and SHAP values…" />
-            </div>
-          )}
-
-          {result && !loading && cfg && (
-            <>
-              <div className={`bg-white rounded-2xl shadow-card border ${cfg.border} overflow-hidden`}>
-                <div className={`px-6 py-4 ${cfg.bg} border-b ${cfg.border} flex items-center justify-between`}>
-                  <div>
-                    <h2 className="text-base font-bold text-slate-800">Screening Result</h2>
-                    <p className="text-xs text-slate-500">
-                      {result.model} · v{result.model_version} · {formatDateTimeIST(result.created_at)}
-                    </p>
-                  </div>
-                  <RiskBadge level={result.level} />
-                </div>
-                <div className="p-6 space-y-4">
-                  <RiskGauge probability={result.probability} riskLevel={result.level} />
-                  <p className="text-xs text-slate-500 text-center">
-                    Risk Bands: Low (&lt;35%) · Moderate (35–64.9%) · High (≥65%) · Threshold: {result.threshold_pct}%
-                  </p>
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
-                    {result.disclaimer}
-                  </div>
-                </div>
+            {/* ── LOADING ───────────────────────────────────────────────── */}
+            {loading && (
+              <div className="bg-white rounded-2xl shadow-md border border-slate-100 flex flex-col items-center justify-center py-20">
+                <LoadingSpinner />
+                <p className="mt-4 text-sm font-medium text-slate-500">{t('diabetes.predicting')}</p>
+                <p className="text-xs text-slate-400 mt-1">{isHindi ? 'स्वास्थ्य पैरामीटर का विश्लेषण किया जा रहा है' : 'Processing health parameters'}</p>
               </div>
+            )}
 
-              {result.factors?.length > 0 && (
-                <div className="medical-card">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-bold text-[#1e3a5f] flex items-center gap-1.5">
-                      <TrendingUp size={16} className="text-teal-600" />
-                      SHAP Feature Contributions
-                    </h3>
-                    {result.shap_baseline != null && (
-                      <span className="text-xs text-slate-500">Baseline: {result.shap_baseline}%</span>
-                    )}
-                  </div>
-                  <FactorsChart factors={result.factors} />
-                </div>
-              )}
-
-              <div className="medical-card">
-                <h3 className="text-sm font-bold text-[#1e3a5f] flex items-center gap-1.5 mb-3">
-                  <CheckCircle size={16} className="text-teal-600" />
-                  Educational Recommendations
-                </h3>
-                <ul className="space-y-2 text-xs text-slate-700">
-                  {result.recommendations?.map((rec, i) => (
-                    <li key={i} className={`p-2.5 rounded-lg ${cfg.bg} border ${cfg.border}`}>
-                      {rec}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {selectedPatientId && (
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/doctor/reports?patientId=${encodeURIComponent(selectedPatientId)}`)}
-                    className="btn-primary flex-1 justify-center text-xs"
-                  >
-                    <FileText size={14} /> View Patient Report
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/doctor/explainable-ai?patientId=${encodeURIComponent(selectedPatientId)}&tab=diabetes`)}
-                    className="btn-outline flex-1 justify-center text-xs"
-                  >
-                    <Brain size={14} /> Open Full Explainability
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-
-          {history.length > 0 && (
-            <div className="medical-card">
-              <h3 className="text-sm font-bold text-[#1e3a5f] mb-3 flex items-center gap-1.5">
-                <Clock size={15} className="text-slate-500" /> Previous Diabetes Predictions ({selectedPatientId})
-              </h3>
-              <div className="space-y-2">
-                {history.map((h) => (
-                  <div key={h.id} className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 text-xs">
-                    <span className="text-slate-500">{formatDateTimeIST(h.created_at)}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-slate-800">{h.probability}%</span>
-                      <RiskBadge level={h.risk_level} />
+            {/* ── RESULTS ───────────────────────────────────────────────── */}
+            {result && !loading && cfg && (
+              <>
+                {/* 1. Risk Header Card */}
+                <div className={`bg-white rounded-2xl shadow-md border ${cfg.border} overflow-hidden`}>
+                  <div className={`px-6 py-4 ${cfg.bg} border-b ${cfg.border}`}>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h2 className="text-lg font-bold text-slate-800">{t('diabetes.resultTitle')}</h2>
+                        <p className="text-xs text-slate-500 mt-0.5">{td(result?.model || 'Rule-Based Scoring Engine (Demo)')}</p>
+                      </div>
+                      <RiskBadge level={riskLevel} />
                     </div>
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
+
+                  <div className="px-6 py-6 flex flex-col items-center gap-4">
+                    <RiskGauge probability={probability} riskLevel={riskLevel} />
+
+                    <div className="text-center">
+                      <p className="text-sm text-slate-500">{t('diabetes.riskProb')}</p>
+                      <p className="text-5xl font-black mt-1" style={{ color: cfg.color }}>
+                        {probability}%
+                      </p>
+                    </div>
+
+                    {/* Confidence band */}
+                    <div className="w-full mt-2">
+                      <div className="flex justify-between text-xs text-slate-400 mb-1">
+                        <span>{t('common.lowRisk')}</span>
+                        <span>{t('common.highRisk')}</span>
+                      </div>
+                      <div className="relative h-3 w-full bg-gradient-to-r from-green-200 via-amber-200 to-red-300 rounded-full overflow-hidden">
+                        <div
+                          className="absolute top-0 bottom-0 w-3 h-3 rounded-full bg-white border-2 shadow"
+                          style={{
+                            left: `calc(${probability}% - 6px)`,
+                            borderColor: cfg.color,
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Risk description */}
+                    <div className={`w-full rounded-xl ${cfg.bg} border ${cfg.border} px-4 py-3 flex items-start gap-2`}>
+                      {riskLevel === 'High' && <AlertTriangle className={`w-5 h-5 ${cfg.text} flex-shrink-0 mt-0.5`} />}
+                      {riskLevel === 'Moderate' && <Info className={`w-5 h-5 ${cfg.text} flex-shrink-0 mt-0.5`} />}
+                      {riskLevel === 'Low' && <CheckCircle className={`w-5 h-5 ${cfg.text} flex-shrink-0 mt-0.5`} />}
+                      <p className={`text-sm ${cfg.text}`}>
+                        {riskLevel === 'High' && (isHindi
+                          ? 'मरीज में मधुमेह के उच्च जोखिम संकेत दिख रहे हैं। शीघ्र डॉक्टर व लैब जांच (HbA1c) कराना सलाह दी जाती है।'
+                          : 'Patient shows high risk indicators for diabetes. Immediate clinical evaluation is strongly advised.')}
+                        {riskLevel === 'Moderate' && (isHindi
+                          ? 'मरीज में मध्यम मधुमेह जोखिम है। जीवनशैली सुधार और नियमित निगरानी की सलाह दी जाती है।'
+                          : 'Patient shows moderate risk. Lifestyle modifications and monitoring are recommended.')}
+                        {riskLevel === 'Low' && (isHindi
+                          ? 'मरीज में कम मधुमेह जोखिम संकेत हैं। स्वस्थ आदतें और नियमित जांच जारी रखें।'
+                          : 'Patient shows low risk indicators. Continue healthy habits and routine screenings.')}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Automatic Elevated Risk Doctor Recommendation Alert */}
+                <ElevatedRiskDoctorAlert
+                  condition="diabetes"
+                  riskLevel={riskLevel}
+                  probability={probability}
+                />
+
+                {/* 2. Contributing Factors */}
+                {factors.length > 0 && (
+                  <div className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden">
+                    <div className="px-6 py-4 border-b border-slate-100">
+                      <h3 className="font-bold text-slate-800 flex items-center gap-2">
+                        <TrendingUp className="w-5 h-5 text-teal-500" />
+                        {t('diabetes.topFactors')}
+                      </h3>
+                      <div className="flex items-center gap-4 mt-1.5 text-xs">
+                        <span className="flex items-center gap-1 text-red-600">
+                          <span className="inline-block w-3 h-3 rounded bg-red-500" /> {t('common.increasesRisk')}
+                        </span>
+                        <span className="flex items-center gap-1 text-green-600">
+                          <span className="inline-block w-3 h-3 rounded bg-green-600" /> {t('common.decreasesRisk')}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="px-4 py-4">
+                      <FactorsChart factors={factors} />
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. Clinical Recommendations */}
+                <div className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden">
+                  <div className="px-6 py-4 border-b border-slate-100">
+                    <h3 className="font-bold text-slate-800 flex items-center gap-2">
+                      <CheckCircle className="w-5 h-5 text-teal-500" />
+                      {t('diabetes.recsTitle')}
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {isHindi ? `${trRisk(riskLevel)} श्रेणी के आधार पर सुझाव` : `Based on ${riskLevel.toLowerCase()} risk classification`}
+                    </p>
+                  </div>
+                  <div className="px-6 py-4">
+                    <Recommendations riskLevel={riskLevel} />
+                  </div>
+                </div>
+
+                {/* 4. Action Buttons */}
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm shadow transition-colors"
+                  >
+                    <Download className="w-4 h-4" />
+                    {t('reports.print')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-colors"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    {t('diabetes.reset')}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+          {/* end right column */}
         </div>
       </div>
     </div>

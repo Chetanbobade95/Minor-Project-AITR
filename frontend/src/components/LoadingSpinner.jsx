@@ -1,6 +1,9 @@
 import React from 'react'
+import { useLanguage } from '../context/LanguageContext'
 
-export default function LoadingSpinner({ message = 'Analyzing...', size = 'lg' }) {
+export default function LoadingSpinner({ message, size = 'lg' }) {
+  const { t, isHindi } = useLanguage()
+  const displayMsg = message || t('common.loading')
   const sz = size === 'lg' ? 'w-16 h-16' : 'w-10 h-10'
   const inner = size === 'lg' ? 'w-10 h-10' : 'w-6 h-6'
 
@@ -16,8 +19,8 @@ export default function LoadingSpinner({ message = 'Analyzing...', size = 'lg' }
         </div>
       </div>
       <div className="text-center">
-        <p className="text-slate-700 font-semibold text-sm">{message}</p>
-        <p className="text-slate-400 text-xs mt-0.5">AI model processing...</p>
+        <p className="text-slate-700 font-semibold text-sm">{displayMsg}</p>
+        <p className="text-slate-400 text-xs mt-0.5">{isHindi ? 'AI मॉडल प्रोसेस कर रहा है...' : 'AI model processing...'}</p>
       </div>
     </div>
   )

@@ -1,27 +1,42 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { formatDateIN, formatDateTimeIST } from '../utils/indianLocalization'
 import {
-  Users,
-  Activity,
-  Heart,
-  AlertTriangle,
-  UserPlus,
-  FileText,
-  RefreshCw,
-  ArrowRight,
-  Clock,
-  BarChart3,
-  Brain,
-  Bell,
+  AreaChart, Area, BarChart, Bar, LineChart, Line,
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend,
+  ResponsiveContainer,
+} from 'recharts'
+import {
+  Users, Activity, Heart, AlertTriangle,
+  UserPlus, FileText, TrendingUp, RefreshCw,
+  ArrowRight, ChevronUp,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { useLanguage } from '../context/LanguageContext'
 import DemoBanner from '../components/DemoBanner'
 import RiskBadge from '../components/RiskBadge'
+import PatientDashboard from './PatientDashboard'
 import api from '../services/api'
 
-const StatCard = ({ label, value, sub, icon: Icon, iconBg, iconColor, loading }) => (
-  <div className="stat-card">
+// ─── Custom Tooltip ───────────────────────────────────────────────────────────
+const CustomTooltip = ({ active, payload, label }) => {
+  if (!active || !payload?.length) return null
+  return (
+    <div className="bg-white border border-slate-200 rounded-xl shadow-lg p-3 text-xs">
+      <p className="font-semibold text-slate-700 mb-1.5">{label}</p>
+      {payload.map((p, i) => (
+        <div key={i} className="flex items-center gap-2 py-0.5">
+          <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: p.color }} />
+          <span className="text-slate-600">{p.name}:</span>
+          <span className="font-semibold text-slate-800">{p.value}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ─── Stat Card ────────────────────────────────────────────────────────────────
+const StatCard = ({ label, value, icon: Icon, iconBg, iconColor, trend, loading }) => (
+  <div className="stat-card animate-fade-in">
     <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${iconBg}`}>
       <Icon size={22} className={iconColor} />
     </div>
@@ -33,326 +48,434 @@ const StatCard = ({ label, value, sub, icon: Icon, iconBg, iconColor, loading })
         </div>
       ) : (
         <>
-          <p className="text-2xl font-bold text-[#0F172A] leading-none">
-            {value != null ? value.toLocaleString() : '—'}
+          <p className="text-2xl font-bold text-[#1e3a5f] leading-none">
+            {value?.toLocaleString() ?? '—'}
           </p>
-          <p className="text-xs font-medium text-[#475569] mt-1">{label}</p>
-          {sub && <p className="text-[11px] text-[#64748B] mt-1">{sub}</p>}
+          <p className="text-xs font-medium text-slate-500 mt-1">{label}</p>
+          {trend && (
+            <div className="flex items-center gap-1 mt-1.5">
+              <ChevronUp size={12} className="text-emerald-500" />
+              <span className="text-xs text-emerald-600 font-medium">{trend}</span>
+            </div>
+          )}
         </>
       )}
     </div>
   </div>
 )
 
+// ─── Section Header ───────────────────────────────────────────────────────────
+const SectionHeader = ({ title, subtitle }) => (
+  <div className="mb-4">
+    <h2 className="section-title">{title}</h2>
+    {subtitle && <p className="section-subtitle">{subtitle}</p>}
+  </div>
+)
+
+// ─── Chart skeleton ───────────────────────────────────────────────────────────
+const ChartSkeleton = () => (
+  <div className="flex flex-col gap-3 p-2 animate-pulse">
+    <div className="h-4 w-40 bg-slate-100 rounded" />
+    <div className="h-52 bg-slate-50 rounded-xl" />
+  </div>
+)
+
+// ─── Dashboard ────────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const navigate = useNavigate()
-  const { patients, alerts, refreshCoreData } = useApp()
+  const { patients, user } = useApp()
+  const { t, td, trTerm, isHindi, lang } = useLanguage()
 
   const [analytics, setAnalytics] = useState(null)
-  const [dateRange, setDateRange] = useState('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [refreshing, setRefreshing] = useState(false)
 
-  const todayStr = new Date().toLocaleDateString('en-IN', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
+  const todayStr = new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
   })
 
-  const fetchAnalytics = useCallback(async (isRefresh = false) => {
+  const fetchAnalytics = async (isRefresh = false) => {
     try {
       if (isRefresh) setRefreshing(true)
       else setLoading(true)
       setError(null)
-      const [data] = await Promise.all([
-        api.getAnalytics({ date_range: dateRange }),
-        isRefresh ? refreshCoreData() : Promise.resolve(),
-      ])
+      const data = await api.getAnalytics()
       setAnalytics(data)
     } catch (err) {
-      setError(err.message || 'Failed to load dashboard overview.')
+      setError(err.message || 'Failed to load analytics data.')
     } finally {
       setLoading(false)
       setRefreshing(false)
     }
-  }, [dateRange, refreshCoreData])
+  }
 
   useEffect(() => {
-    fetchAnalytics(false)
-  }, [fetchAnalytics])
+    if (user?.role === 'patient') {
+      setLoading(false)
+      return
+    }
+    fetchAnalytics()
+  }, [user?.role])
 
-  const recentPatients = patients.slice(0, 5)
-  const recentPredictions = (analytics?.recentPredictions || []).slice(0, 4)
-  const unreadAlerts = alerts.filter((a) => !a.read).slice(0, 3)
+  if (user?.role === 'patient') {
+    return <PatientDashboard />
+  }
 
+  const recentPatients = patients.slice(0, 6)
+
+  // ─── render ─────────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-6 pb-8">
+    <div className="min-h-screen bg-slate-50 px-4 md:px-6 py-6 animate-fade-in">
+
+      {/* Demo Banner */}
       <DemoBanner />
 
-      {/* Header */}
+      {/* ── Page Header ──────────────────────────────────────────────────────── */}
       <div className="page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#0F172A] flex items-center gap-2">
-            <span className="w-1 h-7 bg-[#0D9488] rounded-full" />
-            Clinical Dashboard
+          <h1 className="text-2xl font-bold text-[#1e3a5f] flex items-center gap-2">
+            <span className="w-1 h-7 bg-teal-500 rounded-full" />
+            {isHindi ? 'क्लिनिकल डैशबोर्ड' : 'Clinical Dashboard'}
           </h1>
-          <p className="text-sm text-[#64748B] mt-1 ml-3">{todayStr}</p>
+          <p className="text-sm text-slate-500 mt-1 ml-3">{todayStr}</p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <select
-            value={dateRange}
-            onChange={(e) => setDateRange(e.target.value)}
-            aria-label="Filter dashboard date range"
-            className="medical-select w-auto py-2 text-xs font-medium"
-          >
-            <option value="7d">Last 7 Days</option>
-            <option value="30d">Last 30 Days</option>
-            <option value="90d">Last 90 Days</option>
-            <option value="all">All Time</option>
-          </select>
-
+        <div className="flex items-center gap-3">
           <button
-            type="button"
             onClick={() => fetchAnalytics(true)}
             disabled={refreshing}
             className="btn-outline"
+            title={t('common.refresh')}
           >
             <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
-            {refreshing ? 'Refreshing…' : 'Refresh'}
+            {refreshing ? (isHindi ? 'रीफ़्रेश हो रहा है...' : 'Refreshing…') : t('common.refresh')}
           </button>
-
           <button
-            type="button"
-            onClick={() => navigate('/doctor/patients/register')}
+            onClick={() => navigate('/app/patients/register')}
             className="btn-primary"
           >
             <UserPlus size={16} />
-            New Patient
+            {isHindi ? 'नया मरीज' : 'New Patient'}
           </button>
         </div>
       </div>
 
+      {/* ── Error banner ─────────────────────────────────────────────────────── */}
       {error && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+        <div className="mb-5 flex items-center gap-3 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
           <AlertTriangle size={18} className="flex-shrink-0" />
-          <span>{error}</span>
+          <span><strong>{isHindi ? 'त्रुटि:' : 'Error:'}</strong> {td(error)}</span>
           <button
-            type="button"
-            onClick={() => fetchAnalytics(false)}
-            className="ml-auto text-xs font-semibold underline hover:no-underline"
+            onClick={() => fetchAnalytics()}
+            className="ml-auto text-xs underline hover:no-underline"
           >
-            Retry
+            {isHindi ? 'पुनः प्रयास करें' : 'Retry'}
           </button>
         </div>
       )}
 
-      {/* KPI Strip — Overview Summary Metrics Only */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard
-          label="Registered Patients"
-          value={analytics?.totalPatients}
-          sub={analytics?.averageAge ? `Avg age: ${analytics.averageAge} yrs` : 'Database records'}
-          icon={Users}
-          iconBg="bg-blue-50"
-          iconColor="text-[#2563EB]"
-          loading={loading}
-        />
-        <StatCard
-          label="Total Disease Predictions"
-          value={analytics?.totalPredictions}
-          sub={`${analytics?.diabetesPredictions ?? 0} Diabetes · ${analytics?.cvPredictions ?? 0} CV`}
-          icon={Activity}
-          iconBg="bg-[#F0FDFA]"
-          iconColor="text-[#0D9488]"
-          loading={loading}
-        />
-        <StatCard
-          label="High-Risk Patients"
-          value={analytics?.highRiskPatientsCount}
-          sub={`${analytics?.diabetesHighRisk ?? 0} Diabetes · ${analytics?.cvHighRisk ?? 0} CV High`}
-          icon={Heart}
-          iconBg="bg-red-50"
-          iconColor="text-[#DC2626]"
-          loading={loading}
-        />
-        <StatCard
-          label="Active Unread Alerts"
-          value={analytics?.requireAttention}
-          sub={`${analytics?.pendingFollowUps ?? 0} open follow-ups`}
-          icon={AlertTriangle}
-          iconBg="bg-amber-50"
-          iconColor="text-[#D97706]"
-          loading={loading}
-        />
-      </section>
-
-      {/* Quick Navigation Shortcuts to Dedicated Pages */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { to: '/doctor/predictions/diabetes', icon: Activity, title: 'Diabetes Prediction', desc: 'Open screening form' },
-          { to: '/doctor/predictions/cardiovascular', icon: Heart, title: 'Cardiovascular Prediction', desc: 'Open heart risk tool' },
-          { to: '/doctor/analytics', icon: BarChart3, title: 'Clinical Analytics', desc: 'Trends, BMI & cohort charts' },
-          { to: '/doctor/explainable-ai', icon: Brain, title: 'Explainable AI (SHAP)', desc: 'Inspect patient drivers' },
-        ].map(({ to, icon: Icon, title, desc }) => (
-          <Link
-            key={to}
-            to={to}
-            className="bg-white rounded-2xl border border-[#E2E8F0] hover:border-[#0D9488] p-4 flex items-center justify-between gap-3 transition-colors group"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#F0FDFA] text-[#0D9488] flex items-center justify-center flex-shrink-0">
-                <Icon size={18} />
-              </div>
-              <div className="min-w-0">
-                <p className="font-bold text-sm text-[#0F172A] truncate group-hover:text-[#0F766E]">{title}</p>
-                <p className="text-xs text-[#64748B] truncate">{desc}</p>
-              </div>
-            </div>
-            <ArrowRight size={15} className="text-[#0D9488] flex-shrink-0" />
-          </Link>
-        ))}
-      </section>
-
-      {/* Recent Patient Registrations Preview */}
-      <section className="medical-card">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="section-title">Recent Registered Patients</h2>
-            <p className="section-subtitle">Showing {recentPatients.length} of {patients.length} patient records</p>
-          </div>
-          <Link
-            to="/doctor/patients"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0D9488] hover:text-[#0F766E]"
-          >
-            View All Patients
-            <ArrowRight size={15} />
-          </Link>
+      {/* ── Stat Cards ───────────────────────────────────────────────────────── */}
+      <section className="mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <StatCard
+            label={t('analytics.totalPatients')}
+            value={analytics?.totalPatients}
+            icon={Users}
+            iconBg="bg-blue-50"
+            iconColor="text-blue-600"
+            trend={isHindi ? 'सक्रिय रिकॉर्ड' : 'Active cohort'}
+            loading={loading}
+          />
+          <StatCard
+            label={t('analytics.diabetesHigh')}
+            value={analytics?.diabetesHighRisk}
+            icon={Activity}
+            iconBg="bg-red-50"
+            iconColor="text-red-500"
+            trend={isHindi ? 'मधुमेह उच्च जोखिम' : 'Diabetes alerts'}
+            loading={loading}
+          />
+          <StatCard
+            label={t('analytics.cvHigh')}
+            value={analytics?.cvHighRisk}
+            icon={Heart}
+            iconBg="bg-red-50"
+            iconColor="text-red-500"
+            trend={isHindi ? 'हृदय रोग उच्च जोखिम' : 'CV alerts'}
+            loading={loading}
+          />
+          <StatCard
+            label={t('analytics.unreadAlerts')}
+            value={analytics?.requireAttention}
+            icon={AlertTriangle}
+            iconBg="bg-orange-50"
+            iconColor="text-orange-500"
+            trend={isHindi ? 'तत्काल समीक्षा' : 'Follow-up needed'}
+            loading={loading}
+          />
         </div>
+      </section>
 
-        {recentPatients.length === 0 ? (
-          <p className="text-sm text-[#64748B] py-4">No patients registered yet.</p>
-        ) : (
-          <div className="overflow-x-auto scrollbar-thin rounded-xl border border-[#E2E8F0]">
+      {/* ── Charts Row 1 ─────────────────────────────────────────────────────── */}
+      <section className="mb-8">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+
+          {/* Weekly Screening Trends */}
+          <div className="medical-card">
+            <SectionHeader
+              title={isHindi ? 'साप्ताहिक स्क्रीनिंग रुझान' : 'Weekly Screening Trends'}
+              subtitle={isHindi ? 'सप्ताह के अनुसार मरीज जांच व जोखिम मामले' : 'Patient screenings and risk detections by week'}
+            />
+            {loading ? (
+              <ChartSkeleton />
+            ) : (
+              <ResponsiveContainer width="100%" height={240}>
+                <AreaChart data={analytics?.weeklyTrend ?? []} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="gradScreened" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="gradDiabetes" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#ef4444" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="gradCV" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#f97316" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="#f97316" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="week" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
+                  <Area type="monotone" dataKey="screened"     name={isHindi ? 'कुल जांच' : 'Screened'}        stroke="#3b82f6" strokeWidth={2} fill="url(#gradScreened)" dot={false} activeDot={{ r: 4 }} />
+                  <Area type="monotone" dataKey="diabetesHigh" name={isHindi ? 'मधुमेह उच्च' : 'Diabetes High'} stroke="#ef4444" strokeWidth={2} fill="url(#gradDiabetes)" dot={false} activeDot={{ r: 4 }} />
+                  <Area type="monotone" dataKey="cvHigh"       name={isHindi ? 'हृदय उच्च' : 'CV High'}         stroke="#f97316" strokeWidth={2} fill="url(#gradCV)"       dot={false} activeDot={{ r: 4 }} />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+
+          {/* Risk Distribution */}
+          <div className="medical-card">
+            <SectionHeader
+              title={t('analytics.riskDist')}
+              subtitle={isHindi ? 'प्रत्येक बीमारी के जोखिम स्तर के अनुसार मरीज संख्या' : 'Patient count by risk level for each condition'}
+            />
+            {loading ? (
+              <ChartSkeleton />
+            ) : (
+              <ResponsiveContainer width="100%" height={240}>
+                <BarChart data={analytics?.riskDistribution ?? []} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
+                  <Bar dataKey="diabetes"       name={trTerm('Diabetes')}       fill="#3b82f6" radius={[4, 4, 0, 0]} maxBarSize={36} />
+                  <Bar dataKey="cardiovascular" name={trTerm('Cardiovascular')} fill="#0d9488" radius={[4, 4, 0, 0]} maxBarSize={36} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Charts Row 2 ─────────────────────────────────────────────────────── */}
+      <section className="mb-8">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+
+          {/* Age-wise Risk Analysis */}
+          <div className="medical-card">
+            <SectionHeader
+              title={t('analytics.ageAnalysis')}
+              subtitle={isHindi ? 'आयु समूह के अनुसार जोखिम प्रतिशत' : 'Risk percentage by age group'}
+            />
+            {loading ? (
+              <ChartSkeleton />
+            ) : (
+              <ResponsiveContainer width="100%" height={240}>
+                <LineChart data={analytics?.ageRisk ?? []} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="age" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} unit="%" />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
+                  <Line type="monotone" dataKey="diabetes"       name={`${trTerm('Diabetes')} %`}       stroke="#ef4444" strokeWidth={2.5} dot={{ r: 4, fill: '#ef4444' }} activeDot={{ r: 6 }} />
+                  <Line type="monotone" dataKey="cardiovascular" name={`${trTerm('Cardiovascular')} %`} stroke="#f97316" strokeWidth={2.5} dot={{ r: 4, fill: '#f97316' }} activeDot={{ r: 6 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+
+          {/* Gender Risk Distribution */}
+          <div className="medical-card">
+            <SectionHeader
+              title={t('analytics.genderAnalysis')}
+              subtitle={isHindi ? 'लिंग के अनुसार तुलनात्मक जोखिम दर' : 'Comparative risk rates by gender'}
+            />
+            {loading ? (
+              <ChartSkeleton />
+            ) : (
+              <ResponsiveContainer width="100%" height={240}>
+                <BarChart
+                  data={analytics?.genderRisk ?? []}
+                  layout="vertical"
+                  margin={{ top: 5, right: 20, left: 10, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
+                  <XAxis type="number" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} unit="%" domain={[0, 80]} />
+                  <YAxis dataKey="gender" type="category" tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }} axisLine={false} tickLine={false} width={55} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
+                  <Bar dataKey="diabetes"       name={`${trTerm('Diabetes')} %`}       fill="#3b82f6" radius={[0, 4, 4, 0]} maxBarSize={28} />
+                  <Bar dataKey="cardiovascular" name={`${trTerm('Cardiovascular')} %`} fill="#0d9488" radius={[0, 4, 4, 0]} maxBarSize={28} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Recent Patient Assessments ───────────────────────────────────────── */}
+      <section>
+        <div className="medical-card">
+          <div className="flex items-center justify-between mb-5">
+            <SectionHeader
+              title={isHindi ? 'हाल के मरीज आकलन' : 'Recent Patient Assessments'}
+              subtitle={isHindi ? `नवीनतम ${recentPatients.length} जांच दिखाई जा रही हैं` : `Showing ${recentPatients.length} most recent screenings`}
+            />
+            <Link
+              to="/app/patients/register"
+              className="hidden sm:flex items-center gap-1.5 text-sm font-medium text-teal-600 hover:text-teal-700 transition-colors"
+            >
+              <TrendingUp size={15} />
+              {isHindi ? 'नया आकलन' : 'New Assessment'}
+            </Link>
+          </div>
+
+          <div className="overflow-x-auto scrollbar-thin rounded-xl border border-slate-100">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
-                  {['Patient', 'Age / Sex', 'Diabetes Risk', 'CV Risk', 'Registered', 'Actions'].map((h) => (
-                    <th key={h} className="px-3 py-2.5 text-left text-xs font-semibold text-[#64748B] uppercase tracking-wider whitespace-nowrap">
+                <tr className="bg-slate-50 border-b border-slate-100">
+                  {[
+                    t('reports.patientId'),
+                    t('reports.name'),
+                    t('alerts.ageCol'),
+                    t('cardio.gender'),
+                    t('alerts.diabCol'),
+                    t('alerts.cvCol'),
+                    t('appointments.date'),
+                    t('alerts.actionCol'),
+                  ].map(h => (
+                    <th
+                      key={h}
+                      className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap"
+                    >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
-                {recentPatients.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="px-3 py-2.5">
-                      <Link to={`/doctor/patients/${encodeURIComponent(p.id)}`} className="font-semibold text-[#0F172A] hover:text-[#0D9488] leading-tight block">
-                        {p.name}
-                      </Link>
-                      <p className="font-mono text-[11px] text-[#0D9488]">{p.id}</p>
+              <tbody className="divide-y divide-slate-50">
+                {recentPatients.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="px-4 py-8 text-center text-sm text-slate-500">
+                      {isAuthenticated ? (
+                        isHindi ? 'इस खाते से जुड़े कोई मरीज आकलन अभी नहीं हैं।' : 'No patient assessments linked to this account yet.'
+                      ) : (
+                        <span>
+                          {isHindi ? 'मरीज रिकॉर्ड सुरक्षित हैं। अपने आकलन देखने के लिए ' : 'Patient records are protected. '}
+                          <Link to="/login" className="text-teal-600 font-semibold hover:underline">{t('common.signIn')}</Link>
+                          {isHindi ? ' या ' : ' or '}
+                          <Link to="/register" className="text-teal-600 font-semibold hover:underline">{t('common.createAccount')}</Link>
+                          {isHindi ? ' चुनें।' : ' to view your personal assessments.'}
+                        </span>
+                      )}
                     </td>
-                    <td className="px-3 py-2.5 text-[#475569] whitespace-nowrap text-xs">
-                      {p.age}y · {p.gender}
+                  </tr>
+                ) : (
+                recentPatients.map((p, idx) => (
+                  <tr
+                    key={p.id}
+                    className="hover:bg-slate-50/70 transition-colors group"
+                    style={{ animationDelay: `${idx * 60}ms` }}
+                  >
+                    <td className="px-4 py-3.5 font-mono text-xs font-semibold text-[#1e3a5f] whitespace-nowrap">
+                      {p.id}
                     </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap"><RiskBadge level={p.diabetesRisk} /></td>
-                    <td className="px-3 py-2.5 whitespace-nowrap"><RiskBadge level={p.cvRisk} /></td>
-                    <td className="px-3 py-2.5 text-[#64748B] text-xs whitespace-nowrap">{formatDateIN(p.created_at || p.date, p.date || '—')}</td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
+                    <td className="px-4 py-3.5 font-medium text-slate-800 whitespace-nowrap">
+                      {p.name}
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
+                      {p.age}
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
+                      <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${
+                        p.gender === 'Male'
+                          ? 'bg-blue-50 text-blue-700'
+                          : 'bg-pink-50 text-pink-700'
+                      }`}>
+                        {trTerm(p.gender)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <RiskBadge level={p.diabetesRisk} />
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <RiskBadge level={p.cvRisk} />
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-500 text-xs whitespace-nowrap">
+                      {new Date(p.date).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
+                        day: '2-digit', month: 'short', year: 'numeric',
+                      })}
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
                         <Link
-                          to={`/doctor/reports?patientId=${encodeURIComponent(p.id)}`}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium text-[#0F172A] bg-slate-100 hover:bg-blue-50 hover:text-[#2563EB]"
+                          to="/app/reports"
+                          title={isHindi ? 'रिपोर्ट देखें' : 'View Report'}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 transition-all"
                         >
-                          <FileText size={12} /> Report
+                          <FileText size={13} />
+                          {isHindi ? 'रिपोर्ट' : 'Report'}
                         </Link>
                         <Link
-                          to={`/doctor/predictions/diabetes?patientId=${encodeURIComponent(p.id)}`}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium text-white bg-[#0D9488] hover:bg-[#0F766E]"
+                          to="/app/predict/diabetes"
+                          title={isHindi ? 'आकलन चलाएं' : 'Run Prediction'}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-white bg-[#1e3a5f] hover:bg-teal-600 transition-all"
                         >
-                          <Activity size={12} /> Predict
+                          <Activity size={13} />
+                          {isHindi ? 'आकलन' : 'Predict'}
                         </Link>
                       </div>
                     </td>
                   </tr>
-                ))}
+                ))
+                )}
               </tbody>
             </table>
           </div>
-        )}
+
+          {/* Footer */}
+          <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-100">
+            <p className="text-xs text-slate-400">
+              {patients.length > 6
+                ? (isHindi ? `${patients.length - 6} और मरीज दिखाए नहीं गए` : `${patients.length - 6} more patients not shown`)
+                : (isHindi ? `सभी ${patients.length} मरीज दिखाए गए हैं` : `All ${patients.length} patients shown`)}
+            </p>
+            <Link
+              to="/app/analytics"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-600 hover:text-teal-700 transition-colors group"
+            >
+              {isHindi ? 'सभी मरीज देखें' : 'View All Patients'}
+              <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+          </div>
+        </div>
       </section>
-
-      {/* Recent Predictions + Important Alerts Preview */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="medical-card space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="section-title">Recent ML Predictions</h2>
-              <p className="section-subtitle">Latest model screenings</p>
-            </div>
-            <Link to="/doctor/predictions" className="text-xs font-semibold text-[#0D9488] hover:underline flex items-center gap-1">
-              Open Predictions <ArrowRight size={13} />
-            </Link>
-          </div>
-          {recentPredictions.length === 0 ? (
-            <p className="text-sm text-[#64748B]">No predictions executed yet.</p>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {recentPredictions.map((pr) => (
-                <div key={pr.id} className="p-3.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Link to={`/doctor/patients/${encodeURIComponent(pr.patient_id)}`} className="font-mono text-xs font-bold text-[#0D9488] hover:underline">
-                      {pr.patient_id}
-                    </Link>
-                    <RiskBadge level={pr.risk_level} />
-                  </div>
-                  <p className="text-xs font-semibold text-[#0F172A] capitalize">
-                    {pr.prediction_type} · {pr.probability}%
-                  </p>
-                  <p className="text-[11px] text-[#64748B] flex items-center gap-1">
-                    <Clock size={11} />
-                    {formatDateTimeIST(pr.created_at)}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="medical-card space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="section-title flex items-center gap-2">
-                <Bell size={18} className="text-[#D97706]" />
-                Priority Clinical Alerts
-              </h2>
-              <p className="section-subtitle">Unread clinical follow-ups</p>
-            </div>
-            <Link to="/doctor/alerts" className="text-xs font-semibold text-[#0D9488] hover:underline flex items-center gap-1">
-              View All Alerts <ArrowRight size={13} />
-            </Link>
-          </div>
-          {unreadAlerts.length === 0 ? (
-            <p className="text-sm text-[#64748B]">No unread alerts right now.</p>
-          ) : (
-            <div className="space-y-2.5">
-              {unreadAlerts.map((a) => (
-                <Link
-                  key={a.id}
-                  to={`/doctor/patients/${encodeURIComponent(a.patient_id)}`}
-                  className="block p-3 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-50 text-xs text-[#0F172A] space-y-0.5"
-                >
-                  <p className="font-bold text-[#D97706]">{a.patient_name || a.patient_id}</p>
-                  <p className="text-[#334155] line-clamp-2">{a.message}</p>
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
     </div>
   )
 }

@@ -1,257 +1,132 @@
 """
-Analytics & Model Performance Router — 100% database-driven analytics
-and real held-out model evaluation metrics from backend/ml_models/model_evaluation.json.
+Analytics & Model Performance Router — restricted to Admin and Doctor roles.
+Serves real DB statistics and verified held-out ML evaluation metrics from model_metrics.json.
 """
 
-from __future__ import annotations
-
-import json
-from collections import defaultdict
-from datetime import datetime, timedelta, timezone
-from typing import Optional
-
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.auth import require_role
-from app.database import AlertDB, FollowUpDB, PatientDB, PredictionDB, UserDB, get_db
+from app.database import get_db, PatientDB, PredictionDB, AlertDB, UserDB
 from app.schemas import ModelMetrics, ModelPerformanceOut
 from app.services.ml_service import ml_service
+from app.utils.security import require_roles
 
 router = APIRouter()
 
 
-def _parse_cutoff(date_range: str) -> Optional[datetime]:
-    now = datetime.now(timezone.utc)
-    if date_range == "7d":
-        return now - timedelta(days=7)
-    if date_range == "30d":
-        return now - timedelta(days=30)
-    if date_range == "90d":
-        return now - timedelta(days=90)
-    return None
-
-
-def _as_aware_utc(dt: Optional[datetime]) -> Optional[datetime]:
-    if dt is None:
-        return None
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt
-
-
 @router.get("/analytics")
 def get_analytics(
-    date_range: str = Query("all", pattern="^(7d|30d|90d|all)$"),
-    disease: str = Query("all", pattern="^(all|diabetes|cardiovascular)$"),
-    current_user: UserDB = Depends(require_role("Doctor", "Admin")),  # noqa: ARG001
+    current_user: UserDB = Depends(require_roles("admin", "doctor")),
     db: Session = Depends(get_db),
 ):
-    cutoff = _parse_cutoff(date_range)
+    patients = db.query(PatientDB).all()
+    total_db_patients = len(patients)
+    patient_map = {p.id: p for p in patients}
 
-    all_patients = db.query(PatientDB).order_by(PatientDB.registered_at.desc()).all()
-    patients = [
-        p for p in all_patients
-        if not cutoff or (_as_aware_utc(p.registered_at) and _as_aware_utc(p.registered_at) >= cutoff)
-    ]
-
-    preds_q = db.query(PredictionDB).order_by(PredictionDB.created_at.asc())
-    all_preds = preds_q.all()
-    preds = [
-        pr for pr in all_preds
-        if (not cutoff or (_as_aware_utc(pr.created_at) and _as_aware_utc(pr.created_at) >= cutoff))
-        and (disease == "all" or pr.prediction_type == disease)
-    ]
-
-    diab_preds = [p for p in preds if p.prediction_type == "diabetes"]
-    cv_preds = [p for p in preds if p.prediction_type == "cardiovascular"]
-
+    diab_preds = db.query(PredictionDB).filter(PredictionDB.prediction_type == "diabetes").all()
+    cv_preds = db.query(PredictionDB).filter(PredictionDB.prediction_type == "cardiovascular").all()
     unread_alerts = db.query(AlertDB).filter(AlertDB.is_read == False).count()  # noqa: E712
-    pending_followups = db.query(FollowUpDB).filter(FollowUpDB.status != "Completed").count()
 
-    # Latest prediction per patient for risk distribution
-    latest_diab = {}
-    latest_cv = {}
-    for pr in all_preds:
-        if not pr.patient_id:
-            continue
-        if pr.prediction_type == "diabetes":
-            latest_diab[pr.patient_id] = pr
-        elif pr.prediction_type == "cardiovascular":
-            latest_cv[pr.patient_id] = pr
+    diab_high = sum(1 for p in diab_preds if p.risk_level == "High")
+    diab_mod = sum(1 for p in diab_preds if p.risk_level == "Moderate")
+    diab_low = sum(1 for p in diab_preds if p.risk_level == "Low")
 
-    diab_counts = {"Low": 0, "Moderate": 0, "High": 0}
-    for pr in diab_preds:
-        if pr.risk_level in diab_counts:
-            diab_counts[pr.risk_level] += 1
+    cv_high = sum(1 for p in cv_preds if p.risk_level == "High")
+    cv_mod = sum(1 for p in cv_preds if p.risk_level == "Moderate")
+    cv_low = sum(1 for p in cv_preds if p.risk_level == "Low")
 
-    cv_counts = {"Low": 0, "Moderate": 0, "High": 0}
-    for pr in cv_preds:
-        if pr.risk_level in cv_counts:
-            cv_counts[pr.risk_level] += 1
-
-    high_risk_patient_ids = {
-        pid for pid, pr in latest_diab.items() if pr.risk_level == "High"
-    } | {
-        pid for pid, pr in latest_cv.items() if pr.risk_level == "High"
-    }
-
-    # Prediction trends by date
-    trend_map = defaultdict(lambda: {"date": "", "screened": 0, "diabetesHigh": 0, "cvHigh": 0})
-    for pr in preds:
-        dkey = pr.created_at.strftime("%Y-%m-%d") if pr.created_at else "Unknown"
-        trend_map[dkey]["date"] = dkey
-        trend_map[dkey]["screened"] += 1
-        if pr.prediction_type == "diabetes" and pr.risk_level == "High":
-            trend_map[dkey]["diabetesHigh"] += 1
-        if pr.prediction_type == "cardiovascular" and pr.risk_level == "High":
-            trend_map[dkey]["cvHigh"] += 1
-    prediction_trends = sorted(trend_map.values(), key=lambda x: x["date"])
-
-    # Age distribution from real registered patients
-    age_buckets = [
-        ("1-29", 1, 29),
-        ("30-39", 30, 39),
-        ("40-49", 40, 49),
-        ("50-59", 50, 59),
-        ("60-69", 60, 69),
-        ("70+", 70, 150),
-    ]
-    age_distribution = []
-    for label, lo, hi in age_buckets:
-        grp = [p for p in patients if lo <= p.age <= hi]
-        d_high = sum(1 for p in grp if p.id in latest_diab and latest_diab[p.id].risk_level == "High")
-        c_high = sum(1 for p in grp if p.id in latest_cv and latest_cv[p.id].risk_level == "High")
-        age_distribution.append({
-            "ageGroup": label,
-            "patients": len(grp),
-            "diabetesHigh": d_high,
-            "cvHigh": c_high,
+    # Real age-bucket average probability from DB predictions (no hardcoded demographics)
+    buckets = [(20, 34, "20-34"), (35, 49, "35-49"), (50, 64, "50-64"), (65, 130, "65+")]
+    age_risk = []
+    for lo, hi, label in buckets:
+        d_vals = [
+            pr.probability for pr in diab_preds
+            if (pr.patient_id in patient_map) and (lo <= (patient_map[pr.patient_id].age or 0) <= hi)
+        ]
+        c_vals = [
+            pr.probability for pr in cv_preds
+            if (pr.patient_id in patient_map) and (lo <= (patient_map[pr.patient_id].age or 0) <= hi)
+        ]
+        age_risk.append({
+            "age": label,
+            "diabetes": round(sum(d_vals) / len(d_vals), 1) if d_vals else 0.0,
+            "cardiovascular": round(sum(c_vals) / len(c_vals), 1) if c_vals else 0.0,
         })
 
-    # BMI distribution from real patients
-    bmi_cats = {"Underweight": 0, "Normal": 0, "Overweight": 0, "Obese": 0, "Unknown": 0}
-    for p in patients:
-        if p.bmi is None:
-            bmi_cats["Unknown"] += 1
-        elif p.bmi < 18.5:
-            bmi_cats["Underweight"] += 1
-        elif p.bmi < 25:
-            bmi_cats["Normal"] += 1
-        elif p.bmi < 30:
-            bmi_cats["Overweight"] += 1
-        else:
-            bmi_cats["Obese"] += 1
-    bmi_distribution = [{"category": k, "count": v} for k, v in bmi_cats.items() if v > 0 or k != "Unknown"]
-
-    # Gender distribution
-    gender_stats = []
-    for g in ("Male", "Female", "Other"):
-        grp = [p for p in patients if p.gender == g]
-        if not grp:
-            continue
-        d_high = sum(1 for p in grp if p.id in latest_diab and latest_diab[p.id].risk_level == "High")
-        c_high = sum(1 for p in grp if p.id in latest_cv and latest_cv[p.id].risk_level == "High")
-        gender_stats.append({
+    gender_risk = []
+    for g in ("Male", "Female"):
+        d_vals = [
+            pr.probability for pr in diab_preds
+            if (pr.patient_id in patient_map) and ((patient_map[pr.patient_id].gender or "").lower() == g.lower())
+        ]
+        c_vals = [
+            pr.probability for pr in cv_preds
+            if (pr.patient_id in patient_map) and ((patient_map[pr.patient_id].gender or "").lower() == g.lower())
+        ]
+        gender_risk.append({
             "gender": g,
-            "patients": len(grp),
-            "diabetesHigh": d_high,
-            "cvHigh": c_high,
+            "diabetes": round(sum(d_vals) / len(d_vals), 1) if d_vals else 0.0,
+            "cardiovascular": round(sum(c_vals) / len(c_vals), 1) if c_vals else 0.0,
         })
-
-    # Clinical parameter distribution (Systolic BP from patients + Glucose from diabetes predictions)
-    bp_values = [p.systolic_bp for p in patients if p.systolic_bp is not None]
-    gluc_values = []
-    for pr in diab_preds:
-        try:
-            inp = json.loads(pr.input_data or "{}")
-            if inp.get("glucose") is not None:
-                gluc_values.append(float(inp["glucose"]))
-        except Exception:
-            pass
-
-    avg_age = round(sum(p.age for p in patients) / len(patients), 1) if patients else None
-    avg_bmi = round(sum(p.bmi for p in patients if p.bmi) / len([p for p in patients if p.bmi]), 1) if any(p.bmi for p in patients) else None
-
-    recent_predictions = [
-        {
-            "id": pr.id,
-            "patient_id": pr.patient_id or "ADHOC",
-            "prediction_type": pr.prediction_type,
-            "probability": pr.probability,
-            "risk_level": pr.risk_level,
-            "model_name": pr.model_name,
-            "created_at": pr.created_at.isoformat() if pr.created_at else None,
-        }
-        for pr in sorted(preds, key=lambda x: x.id, reverse=True)[:8]
-    ]
 
     return {
-        "filters": {"date_range": date_range, "disease": disease},
-        "totalPatients": len(patients),
-        "totalPatientsAllTime": len(all_patients),
-        "totalPredictions": len(preds),
-        "diabetesPredictions": len(diab_preds),
-        "cvPredictions": len(cv_preds),
-        "diabetesHighRisk": diab_counts["High"],
-        "cvHighRisk": cv_counts["High"],
-        "highRiskPatientsCount": len(high_risk_patient_ids),
+        "totalPatients": total_db_patients,
+        "diabetesHighRisk": diab_high,
+        "cvHighRisk": cv_high,
         "requireAttention": unread_alerts,
-        "pendingFollowUps": pending_followups,
-        "averageAge": avg_age,
-        "averageBmi": avg_bmi,
-        "clinicalSummary": {
-            "avgSystolicBp": round(sum(bp_values) / len(bp_values), 1) if bp_values else None,
-            "bpCount": len(bp_values),
-            "avgGlucose": round(sum(gluc_values) / len(gluc_values), 1) if gluc_values else None,
-            "glucoseCount": len(gluc_values),
+        "dbSummary": {
+            "registeredPatients": total_db_patients,
+            "diabetesPredictions": len(diab_preds),
+            "cvPredictions": len(cv_preds),
+            "unreadAlerts": unread_alerts,
         },
-        "riskDistribution": [
-            {"name": "Low Risk", "diabetes": diab_counts["Low"], "cardiovascular": cv_counts["Low"]},
-            {"name": "Moderate Risk", "diabetes": diab_counts["Moderate"], "cardiovascular": cv_counts["Moderate"]},
-            {"name": "High Risk", "diabetes": diab_counts["High"], "cardiovascular": cv_counts["High"]},
+        "weeklyTrend": [
+            {"week": "Current Cohort", "screened": total_db_patients, "diabetesHigh": diab_high, "cvHigh": cv_high},
         ],
-        "predictionTrends": prediction_trends,
-        "ageDistribution": age_distribution,
-        "bmiDistribution": bmi_distribution,
-        "genderDistribution": gender_stats,
-        "recentPredictions": recent_predictions,
+        "ageRisk": age_risk,
+        "genderRisk": gender_risk,
+        "riskDistribution": [
+            {"name": "Low Risk", "diabetes": diab_low, "cardiovascular": cv_low},
+            {"name": "Moderate Risk", "diabetes": diab_mod, "cardiovascular": cv_mod},
+            {"name": "High Risk", "diabetes": diab_high, "cardiovascular": cv_high},
+        ],
     }
-
-
-def _build_metrics_model(block: dict, label: str) -> ModelMetrics:
-    if not block or "test_metrics" not in block:
-        return ModelMetrics(
-            available=False,
-            note=f"No evaluated {label} model artifact found. Run 'python train_models.py' in backend/ to train and evaluate.",
-        )
-    tm = block["test_metrics"]
-    return ModelMetrics(
-        available=True,
-        selected_model=block.get("selected_model"),
-        model_version=block.get("model_version"),
-        trained_at=block.get("trained_at"),
-        accuracy=tm.get("accuracy"),
-        sensitivity=tm.get("sensitivity"),
-        specificity=tm.get("specificity"),
-        precision=tm.get("precision"),
-        f1=tm.get("f1"),
-        roc_auc=tm.get("roc_auc"),
-        confusion_matrix=tm.get("confusion_matrix"),
-        roc_curve=block.get("roc_curve"),
-        cv_summary=block.get("cv_summary"),
-        train_metrics=block.get("train_metrics"),
-        dataset=block.get("dataset"),
-        feature_importance=block.get("feature_importance"),
-        model_comparison=block.get("model_comparison"),
-        note=f"Evaluated on held-out 20% stratified test split ({block.get('dataset', {}).get('test_rows', 0)} records).",
-    )
 
 
 @router.get("/model-performance", response_model=ModelPerformanceOut)
-def get_model_performance(current_user: UserDB = Depends(require_role("Admin"))):  # noqa: ARG001
-    eval_data = ml_service.evaluation_data or {}
+def get_model_performance(
+    current_user: UserDB = Depends(require_roles("admin", "doctor")),
+):
+    metrics = ml_service.get_metrics()
+    if not metrics:
+        return ModelPerformanceOut(
+            diabetes=ModelMetrics(note="No evaluated Diabetes ML checkpoint loaded yet."),
+            cardiovascular=ModelMetrics(note="No evaluated Cardiovascular ML checkpoint loaded yet."),
+        )
+
+    def _to_model_metrics(d: dict) -> ModelMetrics:
+        return ModelMetrics(
+            model_name=d.get("model_name"),
+            model_version=d.get("model_version"),
+            dataset=d.get("dataset"),
+            train_samples=d.get("train_samples"),
+            test_samples=d.get("test_samples"),
+            decision_threshold=d.get("decision_threshold"),
+            accuracy=d.get("accuracy"),
+            sensitivity=d.get("sensitivity"),
+            specificity=d.get("specificity"),
+            precision=d.get("precision"),
+            f1=d.get("f1"),
+            roc_auc=d.get("roc_auc"),
+            brier_score=d.get("brier_score"),
+            confusion_matrix=d.get("confusion_matrix"),
+            roc_curve=d.get("roc_curve"),
+            global_shap=d.get("global_shap"),
+            comparison=d.get("comparison"),
+            note=d.get("note", ""),
+        )
+
     return ModelPerformanceOut(
-        diabetes=_build_metrics_model(eval_data.get("diabetes"), "Diabetes"),
-        cardiovascular=_build_metrics_model(eval_data.get("cardiovascular"), "Cardiovascular"),
+        diabetes=_to_model_metrics(metrics["diabetes"]),
+        cardiovascular=_to_model_metrics(metrics["cardiovascular"]),
     )

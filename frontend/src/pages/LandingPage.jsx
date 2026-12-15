@@ -1,588 +1,368 @@
-import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
-  Stethoscope,
   Activity,
   Heart,
-  FileText,
-  History,
-  BookOpen,
-  ShieldCheck,
-  CheckCircle2,
+  Brain,
+  FileScan,
   ArrowRight,
   Menu,
   X,
-  HelpCircle,
+  Shield,
+  Zap,
+  Clock,
+  CheckCircle,
+  Users,
+  TrendingUp,
+  FileText,
   Lock,
-  AlertCircle,
-  ClipboardList,
-  UserCheck,
-} from 'lucide-react'
-import { useApp, roleHomePath } from '../context/AppContext'
-import LanguageSwitcher from '../components/LanguageSwitcher'
-import HealthcareImage from '../components/HealthcareImage'
+} from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
+import { useApp } from "../context/AppContext";
+import LanguageSwitcher from "../components/LanguageSwitcher";
+import BrandLogo from "../components/BrandLogo";
 
-export default function LandingPage() {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
-  const { isAuthenticated, user } = useApp()
-  const [menuOpen, setMenuOpen] = useState(false)
+function NavBar({ onGetStarted, onSignIn }) {
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { t } = useLanguage();
 
-  const handlePatientAction = (patientTargetPath) => {
-    setMenuOpen(false)
-    if (isAuthenticated) {
-      if (user?.role === 'Patient') {
-        navigate(patientTargetPath)
-      } else {
-        navigate(roleHomePath(user?.role))
-      }
-    } else {
-      navigate('/login', { state: { from: { pathname: patientTargetPath } } })
-    }
-  }
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
-  const handleStartCheck = (checkType = null) => {
-    const dest = checkType
-      ? `/patient/health-check/${checkType === 'cardiovascular' ? 'heart' : 'diabetes'}`
-      : '/patient/health-check'
-    setMenuOpen(false)
-    if (isAuthenticated) {
-      if (user?.role === 'Patient') {
-        navigate(dest)
-      } else {
-        navigate(roleHomePath(user?.role))
-      }
-    } else {
-      navigate('/register', { state: { from: { pathname: dest } } })
-    }
-  }
+  const navLinks = [
+    { label: t("landing.featuresNav"), href: "#features" },
+    { label: t("landing.howItWorksNav"), href: "#how-it-works" },
+    { label: t("landing.aboutNav"), href: "#about" },
+  ];
 
-  const scrollTo = (id) => {
-    setMenuOpen(false)
-    if (id === '#top') {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-      return
-    }
-    document.querySelector(id)?.scrollIntoView({ behavior: 'smooth' })
-  }
-
-  const services = [
-    {
-      id: 'diabetes',
-      icon: Activity,
-      accent: 'bg-[#F0FDFA] text-[#0D9488] border-teal-200',
-      title: t('landing.diabetesCardTitle'),
-      desc: t('landing.diabetesCardDesc'),
-      actionLabel: t('landing.startCheck'),
-      onClick: () => handlePatientAction('/patient/health-check/diabetes'),
-    },
-    {
-      id: 'heart',
-      icon: Heart,
-      accent: 'bg-rose-50 text-rose-600 border-rose-200',
-      title: t('landing.heartCardTitle'),
-      desc: t('landing.heartCardDesc'),
-      actionLabel: t('landing.startCheck'),
-      onClick: () => handlePatientAction('/patient/health-check/heart'),
-    },
-    {
-      id: 'reports',
-      icon: FileText,
-      accent: 'bg-[#EFF6FF] text-[#2563EB] border-blue-200',
-      title: t('landing.reportsCardTitle'),
-      desc: t('landing.reportsCardDesc'),
-      actionLabel: t('patientHome.cardReportTitle'),
-      onClick: () => handlePatientAction('/patient/reports'),
-    },
-    {
-      id: 'history',
-      icon: History,
-      accent: 'bg-amber-50 text-[#D97706] border-amber-200',
-      title: t('landing.historyCardTitle'),
-      desc: t('landing.historyCardDesc'),
-      actionLabel: t('patientNav.history'),
-      onClick: () => handlePatientAction('/patient/history'),
-    },
-    {
-      id: 'guidance',
-      icon: BookOpen,
-      accent: 'bg-emerald-50 text-[#16A34A] border-emerald-200',
-      title: t('landing.guidanceCardTitle'),
-      desc: t('landing.guidanceCardDesc'),
-      actionLabel: t('patientNav.guidance'),
-      onClick: () => handlePatientAction('/patient/health-guidance'),
-    },
-  ]
-
-  const steps = [
-    { icon: ClipboardList, title: t('landing.how1Title'), desc: t('landing.how1Desc') },
-    { icon: Activity, title: t('landing.how2Title'), desc: t('landing.how2Desc') },
-    { icon: FileText, title: t('landing.how3Title'), desc: t('landing.how3Desc') },
-    { icon: UserCheck, title: t('landing.how4Title'), desc: t('landing.how4Desc') },
-  ]
+  const scrollTo = (href) => {
+    setMenuOpen(false);
+    const el = document.querySelector(href);
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+  };
 
   return (
-    <div id="top" className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
-      {/* 1. Patient-First Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-white border-b border-[#E2E8F0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={() => scrollTo('#top')}
-            className="flex items-center gap-2.5 text-left flex-shrink-0"
-          >
-            <div className="w-10 h-10 rounded-xl bg-[#0D9488] flex items-center justify-center">
-              <Stethoscope className="w-5 h-5 text-white" aria-hidden="true" />
-            </div>
-            <div>
-              <span className="font-display font-bold text-lg text-[#0F172A] leading-none block">
-                {t('brand')}
-              </span>
-              <span className="text-[11px] text-[#64748B] hidden sm:block mt-0.5">
-                {t('tagline')}
-              </span>
-            </div>
-          </button>
-
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#475569]" aria-label="Primary Navigation">
-            <button type="button" onClick={() => scrollTo('#top')} className="hover:text-[#0D9488] transition-colors whitespace-nowrap">
-              {t('patientNav.home')}
-            </button>
-            <button type="button" onClick={() => scrollTo('#services')} className="hover:text-[#0D9488] transition-colors whitespace-nowrap">
-              {t('patientNav.healthCheck')}
-            </button>
-            <button type="button" onClick={() => scrollTo('#guidance-preview')} className="hover:text-[#0D9488] transition-colors whitespace-nowrap">
-              {t('patientNav.guidance')}
-            </button>
-            <button type="button" onClick={() => scrollTo('#faq')} className="hover:text-[#0D9488] transition-colors whitespace-nowrap">
-              FAQ
-            </button>
-          </nav>
-
-          <div className="hidden md:flex items-center gap-2.5 flex-shrink-0">
-            <LanguageSwitcher />
-            {isAuthenticated ? (
-              <button
-                type="button"
-                onClick={() => navigate(roleHomePath(user?.role))}
-                className="px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-sm font-semibold whitespace-nowrap transition-colors"
-              >
-                {t('common.openPortal')}
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => navigate('/login', { state: { from: { pathname: '/patient/dashboard' } } })}
-                  className="px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-sm font-semibold whitespace-nowrap transition-colors"
-                >
-                  {t('common.signIn')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/login', { state: { from: { pathname: '/doctor/dashboard' } } })}
-                  className="px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-sm font-semibold whitespace-nowrap transition-colors"
-                >
-                  {t('common.doctorLogin')}
-                </button>
-              </>
-            )}
+    <nav
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        scrolled ? "bg-white shadow-lg" : "bg-transparent"
+      }`}
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          <div className="flex items-center gap-3">
+            <BrandLogo className="w-10 h-10" />
+            <span className={`font-bold text-lg tracking-tight ${scrolled ? "text-[#1e3a5f]" : "text-white"}`}>
+              MediPredict <span className="text-teal-500">AI</span>
+            </span>
           </div>
 
-          <div className="flex md:hidden items-center gap-2">
-            <LanguageSwitcher />
+          <div className="hidden md:flex items-center gap-8">
+            {navLinks.map((link) => (
+              <button
+                key={link.href}
+                onClick={() => scrollTo(link.href)}
+                className={`text-sm font-medium transition-colors hover:text-teal-500 bg-transparent border-none cursor-pointer ${
+                  scrolled ? "text-gray-700" : "text-white/90"
+                }`}
+              >
+                {link.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="hidden md:flex items-center gap-3">
+            <LanguageSwitcher dark={!scrolled} />
             <button
-              type="button"
-              onClick={() => setMenuOpen((v) => !v)}
-              className="p-2 rounded-xl border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F1F5F9]"
-              aria-label="Toggle navigation menu"
+              onClick={onSignIn}
+              className={`text-sm font-medium px-4 py-2 rounded-lg transition-colors ${
+                scrolled ? "text-gray-700 hover:text-teal-600" : "text-white/90 hover:text-white"
+              }`}
             >
-              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+              {t("common.signIn")}
+            </button>
+            <button
+              onClick={onGetStarted}
+              className="text-sm font-semibold px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg transition-colors shadow-sm"
+            >
+              {t("landing.getStarted")}
+            </button>
+          </div>
+
+          <div className="md:hidden flex items-center gap-2">
+            <LanguageSwitcher dark={!scrolled} />
+            <button
+              className={`p-2 rounded-lg ${scrolled ? "text-gray-700" : "text-white"}`}
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label="Toggle menu"
+            >
+              {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Mobile Drawer */}
-        {menuOpen && (
-          <div className="md:hidden bg-white border-t border-[#E2E8F0] px-4 py-4 space-y-2">
-            <button type="button" onClick={() => scrollTo('#top')} className="block w-full text-left py-2 text-sm font-medium text-[#0F172A]">
-              {t('patientNav.home')}
+      {menuOpen && (
+        <div className="md:hidden bg-white shadow-xl border-t border-gray-100">
+          <div className="px-4 py-4 flex flex-col gap-3">
+            {navLinks.map((link) => (
+              <button
+                key={link.href}
+                onClick={() => scrollTo(link.href)}
+                className="text-left text-sm font-medium text-gray-700 hover:text-teal-600 py-2 border-none bg-transparent cursor-pointer"
+              >
+                {link.label}
+              </button>
+            ))}
+            <hr className="border-gray-100" />
+            <button
+              onClick={onSignIn}
+              className="text-sm font-medium text-gray-700 hover:text-teal-600 py-2 text-left border-none bg-transparent cursor-pointer"
+            >
+              {t("common.signIn")}
             </button>
-            <button type="button" onClick={() => scrollTo('#services')} className="block w-full text-left py-2 text-sm font-medium text-[#0F172A]">
-              {t('patientNav.healthCheck')}
+            <button
+              onClick={onGetStarted}
+              className="text-sm font-semibold px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg transition-colors"
+            >
+              {t("landing.getStarted")}
             </button>
-            <button type="button" onClick={() => scrollTo('#guidance-preview')} className="block w-full text-left py-2 text-sm font-medium text-[#0F172A]">
-              {t('patientNav.guidance')}
-            </button>
-            <button type="button" onClick={() => scrollTo('#faq')} className="block w-full text-left py-2 text-sm font-medium text-[#0F172A]">
-              FAQ
-            </button>
-
-            <div className="pt-2 flex gap-2">
-              {isAuthenticated ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    navigate(roleHomePath(user?.role))
-                  }}
-                  className="flex-1 py-2.5 rounded-xl bg-[#0D9488] text-white text-sm font-semibold"
-                >
-                  {t('common.openPortal')}
-                </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      navigate('/login', { state: { from: { pathname: '/patient/dashboard' } } })
-                    }}
-                    className="flex-1 py-2.5 rounded-xl border border-[#E2E8F0] text-sm font-semibold text-[#0F172A]"
-                  >
-                    {t('common.signIn')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      navigate('/login', { state: { from: { pathname: '/doctor/dashboard' } } })
-                    }}
-                    className="flex-1 py-2.5 rounded-xl bg-[#0D9488] text-white text-sm font-semibold"
-                  >
-                    {t('common.doctorLogin')}
-                  </button>
-                </>
-              )}
-            </div>
           </div>
-        )}
-      </header>
+        </div>
+      )}
+    </nav>
+  );
+}
 
-      {/* 2. Patient-Focused Hero Section */}
-      <section className="bg-white border-b border-[#E2E8F0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F0FDFA] border border-teal-200 text-[#0F766E] text-xs font-semibold">
-              <ShieldCheck size={14} className="text-[#0D9488]" />
-              {t('landing.badge')}
-            </span>
+export default function LandingPage() {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useApp();
+  const { t, isHindi } = useLanguage();
 
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-[#0F172A] leading-tight">
-              {t('landing.heroTitle')}
+  const handleGetStarted = () => navigate("/register");
+  const handleSignIn = () => navigate("/login");
+  const handleFeatureClick = (route) => {
+    if (isAuthenticated) {
+      navigate(route);
+    } else {
+      navigate("/login", { state: { from: route } });
+    }
+  };
+  const handleExploreFeatures = () => {
+    const el = document.querySelector("#features");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const features = [
+    {
+      icon: Activity,
+      title: t("landing.featDiabetesTitle"),
+      description: t("landing.featDiabetesDesc"),
+      iconBg: "bg-blue-100",
+      iconColor: "text-blue-600",
+      route: "/app/predict/diabetes",
+    },
+    {
+      icon: Heart,
+      title: t("landing.featCvTitle"),
+      description: t("landing.featCvDesc"),
+      iconBg: "bg-red-100",
+      iconColor: "text-red-500",
+      route: "/app/predict/cardiovascular",
+    },
+    {
+      icon: Brain,
+      title: t("landing.featExplainTitle"),
+      description: t("landing.featExplainDesc"),
+      iconBg: "bg-purple-100",
+      iconColor: "text-purple-600",
+      route: "/app/explainable-ai",
+    },
+    {
+      icon: FileScan,
+      title: t("landing.featScannerTitle"),
+      description: t("landing.featScannerDesc"),
+      iconBg: "bg-teal-100",
+      iconColor: "text-teal-600",
+      route: "/app/reports/scanner",
+    },
+  ];
+
+  const steps = [
+    { step: "01", title: t("landing.step1Title"), description: t("landing.step1Desc"), icon: Users },
+    { step: "02", title: t("landing.step2Title"), description: t("landing.step2Desc"), icon: FileText },
+    { step: "03", title: t("landing.step3Title"), description: t("landing.step3Desc"), icon: TrendingUp },
+    { step: "04", title: t("landing.step4Title"), description: t("landing.step4Desc"), icon: CheckCircle },
+  ];
+
+  return (
+    <div className="min-h-screen antialiased">
+      <NavBar onGetStarted={handleGetStarted} onSignIn={handleSignIn} />
+
+      {/* Hero */}
+      <section
+        className="relative min-h-screen flex flex-col justify-center overflow-hidden"
+        style={{ background: "linear-gradient(135deg, #1e3a5f 0%, #0f2544 50%, #0a1628 100%)" }}
+      >
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16">
+          <div className="max-w-4xl mx-auto text-center">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-teal-500/40 bg-teal-900/30 mb-8">
+              <div className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" />
+              <span className="text-teal-400 text-xs font-semibold uppercase tracking-widest">
+                {t("landing.heroBadge")}
+              </span>
+            </div>
+
+            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white leading-tight mb-6">
+              <span className="block">{t("landing.heroTitle1")}</span>
+              <span
+                className="block"
+                style={{
+                  background: "linear-gradient(90deg, #0d9488, #3b82f6)",
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                  backgroundClip: "text",
+                }}
+              >
+                {t("landing.heroTitle2")}
+              </span>
             </h1>
 
-            <p className="text-base sm:text-lg text-[#64748B] leading-relaxed max-w-xl">
-              {t('landing.heroSubtitle')}
+            <p className="text-lg sm:text-xl text-white/75 leading-relaxed mb-10 max-w-2xl mx-auto">
+              {t("landing.heroSubtitle")}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-14">
               <button
-                type="button"
-                onClick={() => handleStartCheck()}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white font-semibold text-base shadow-sm transition-colors"
+                onClick={handleGetStarted}
+                className="flex items-center gap-2 px-8 py-3.5 bg-teal-600 hover:bg-teal-500 text-white font-semibold rounded-xl transition-all shadow-lg"
               >
-                {t('landing.startCheck')}
-                <ArrowRight size={18} />
+                {t("landing.getStarted")}
+                <ArrowRight className="w-4 h-4" />
               </button>
               <button
-                type="button"
-                onClick={() => scrollTo('#services')}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F172A] font-semibold text-base transition-colors"
+                onClick={handleExploreFeatures}
+                className="flex items-center gap-2 px-8 py-3.5 border border-white/30 hover:border-white/60 text-white font-semibold rounded-xl transition-all hover:bg-white/10"
               >
-                {t('landing.exploreServices')}
+                {t("landing.exploreFeatures")}
               </button>
             </div>
 
-            {!isAuthenticated && (
-              <div className="flex flex-wrap items-center gap-4 pt-1 text-sm text-[#64748B]">
-                <button
-                  type="button"
-                  onClick={() => navigate('/register')}
-                  className="font-semibold text-[#0D9488] hover:underline"
-                >
-                  {t('landing.patientRegister')} →
-                </button>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={() => navigate('/login', { state: { from: { pathname: '/patient/dashboard' } } })}
-                  className="font-semibold text-[#0F172A] hover:text-[#0D9488]"
-                >
-                  {t('common.signIn')}
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className="lg:col-span-6">
-            <HealthcareImage
-              src="/images/doctors/hero-consultation.webp"
-              alt={t('landing.heroImageAlt')}
-              lazy={false}
-              className="aspect-[16/10] w-full rounded-2xl border border-[#E2E8F0] shadow-medical"
-            />
+            <div className="flex flex-wrap justify-center gap-4 text-xs text-white/80">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15">
+                <Zap className="w-3.5 h-3.5 text-teal-400" />
+                {isHindi ? "प्रशिक्षित ML मॉडल (SHAP)" : "Trained ML + SHAP"}
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15">
+                <Clock className="w-3.5 h-3.5 text-teal-400" />
+                {isHindi ? "द्विभाषी: English और हिंदी" : "Bilingual: English & हिंदी"}
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15">
+                <Shield className="w-3.5 h-3.5 text-teal-400" />
+                {isHindi ? "RBAC सुरक्षित रिकॉर्ड" : "RBAC Protected Records"}
+              </span>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Health Assessment Services ("How Can We Help You Today?") */}
-      <section id="services" className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
-        <div className="max-w-2xl mb-10">
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
-            {t('landing.servicesTitle')}
-          </h2>
-          <p className="text-sm sm:text-base text-[#64748B] mt-2 leading-relaxed">
-            {t('landing.servicesSubtitle')}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {services.map((svc) => {
-            const Icon = svc.icon
-            return (
-              <button
-                key={svc.id}
-                type="button"
-                onClick={svc.onClick}
-                className="h-full text-left bg-white hover:border-[#0D9488] rounded-2xl border border-[#E2E8F0] p-6 shadow-card hover:shadow-hover transition-all flex flex-col justify-between gap-4 group"
-              >
-                <div className="space-y-3">
-                  <div className={`w-12 h-12 rounded-xl border flex items-center justify-center ${svc.accent}`}>
-                    <Icon className="w-6 h-6" aria-hidden="true" />
-                  </div>
-                  <h3 className="font-display font-bold text-lg text-[#0F172A] group-hover:text-[#0F766E] transition-colors">
-                    {svc.title}
-                  </h3>
-                  <p className="text-sm text-[#64748B] leading-relaxed">{svc.desc}</p>
-                </div>
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0D9488]">
-                  {svc.actionLabel}
-                  <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      </section>
-
-      {/* 4. How It Works (4 Simple Steps) */}
-      <section id="how" className="bg-white border-y border-[#E2E8F0] py-14 sm:py-16">
+      {/* Features */}
+      <section id="features" className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
-              {t('landing.howTitle')}
+          <div className="text-center mb-14">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-100 mb-4">
+              <span className="text-teal-600 text-xs font-semibold uppercase tracking-wider">
+                {t("landing.capabilitiesBadge")}
+              </span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-[#1e3a5f] mb-4">
+              {t("landing.capabilitiesTitle")}
             </h2>
-            <p className="text-sm sm:text-base text-[#64748B] mt-2">
-              {t('landing.howSubtitle')}
+            <p className="text-gray-500 max-w-2xl mx-auto text-base">
+              {t("landing.capabilitiesSubtitle")}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {steps.map((step) => {
-              const Icon = step.icon
-              return (
-                <div
-                  key={step.title}
-                  className="bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0] p-6 flex flex-col gap-3"
-                >
-                  <div className="w-11 h-11 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#0D9488]">
-                    <Icon size={20} aria-hidden="true" />
+            {features.map(({ icon: Icon, title, description, iconBg, iconColor, route }) => (
+              <button
+                key={title}
+                type="button"
+                onClick={() => handleFeatureClick(route)}
+                className="text-left bg-white border border-gray-100 hover:border-teal-300 rounded-2xl p-6 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 cursor-pointer flex flex-col justify-between group"
+              >
+                <div>
+                  <div className={`w-12 h-12 ${iconBg} rounded-xl flex items-center justify-center mb-5`}>
+                    <Icon className={`w-6 h-6 ${iconColor}`} />
                   </div>
-                  <h3 className="font-display font-bold text-base text-[#0F172A]">{step.title}</h3>
-                  <p className="text-sm text-[#64748B] leading-relaxed">{step.desc}</p>
+                  <h3 className="font-bold text-[#1e3a5f] text-base mb-2.5 group-hover:text-teal-700 transition-colors">{title}</h3>
+                  <p className="text-gray-500 text-sm leading-relaxed">{description}</p>
                 </div>
-              )
-            })}
+                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-teal-600">
+                  <span>{isHindi ? "खोलें" : "Open"}</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </button>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* 5. Benefits for Patients */}
-      <section id="about" className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-6 bg-white rounded-2xl border border-[#E2E8F0] p-6 sm:p-8 space-y-5">
-            <h2 className="font-display text-2xl font-bold text-[#0F172A]">{t('landing.benefitsTitle')}</h2>
-            <ul className="space-y-3.5">
-              {[
-                t('landing.benefit1'),
-                t('landing.benefit2'),
-                t('landing.benefit3'),
-                t('landing.benefit4'),
-              ].map((b) => (
-                <li key={b} className="flex items-start gap-2.5 text-sm sm:text-base text-[#334155]">
-                  <CheckCircle2 size={18} className="text-[#0D9488] flex-shrink-0 mt-0.5" />
-                  <span>{b}</span>
-                </li>
-              ))}
-            </ul>
-            {!isAuthenticated && (
-              <div className="pt-2 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => navigate('/register')}
-                  className="px-5 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-sm font-semibold transition-colors"
+      {/* How It Works */}
+      <section id="how-it-works" className="py-20 bg-slate-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-14">
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-[#1e3a5f] mb-3">{t("landing.howTitle")}</h2>
+            <p className="text-gray-500 max-w-xl mx-auto text-base">{t("landing.howSubtitle")}</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+            {steps.map(({ step, title, description, icon: Icon }) => (
+              <div key={step} className="bg-white rounded-2xl border border-slate-200 p-6 text-center shadow-sm">
+                <div
+                  className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4"
+                  style={{ background: "linear-gradient(135deg, #0d9488, #3b82f6)" }}
                 >
-                  {t('landing.patientRegister')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/login')}
-                  className="px-5 py-2.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-sm font-semibold transition-colors"
-                >
-                  {t('common.signIn')}
-                </button>
+                  <Icon className="w-5 h-5 text-white" />
+                </div>
+                <div className="text-xs font-mono font-bold text-teal-600 mb-1">{step}</div>
+                <h3 className="font-bold text-[#1e3a5f] text-base mb-2">{title}</h3>
+                <p className="text-gray-500 text-sm leading-relaxed">{description}</p>
               </div>
-            )}
-          </div>
-
-          <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <HealthcareImage
-              src="/images/patients/senior-family-care.webp"
-              alt={t('landing.familyAlt')}
-              className="aspect-[4/3] rounded-2xl border border-[#E2E8F0]"
-            />
-            <HealthcareImage
-              src="/images/doctors/indian-care-team.webp"
-              alt={t('landing.careTeamAlt')}
-              className="aspect-[4/3] rounded-2xl border border-[#E2E8F0]"
-            />
+            ))}
           </div>
         </div>
       </section>
 
-      {/* 6. Health Awareness and Guidance */}
-      <section id="guidance-preview" className="bg-white border-y border-[#E2E8F0] py-14 sm:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="max-w-2xl">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
-                {t('landing.guidancePreviewTitle')}
-              </h2>
-              <p className="text-sm sm:text-base text-[#64748B] mt-2 leading-relaxed">
-                {t('landing.guidancePreviewSubtitle')}
-              </p>
-            </div>
+      {/* About & Footer */}
+      <section id="about" className="py-16 bg-white border-t border-slate-100">
+        <div className="max-w-4xl mx-auto px-4 text-center space-y-4">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1e3a5f]">{t("landing.aboutTitle")}</h2>
+          <p className="text-gray-600 text-sm sm:text-base leading-relaxed">{t("landing.aboutDesc")}</p>
+          <div className="pt-2">
             <button
-              type="button"
-              onClick={() => handlePatientAction('/patient/health-guidance')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-sm font-semibold self-start sm:self-auto transition-colors"
+              onClick={handleGetStarted}
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[#1e3a5f] hover:bg-[#162d4a] text-white font-semibold rounded-xl text-sm shadow"
             >
-              {t('patientNav.guidance')}
-              <ArrowRight size={15} />
+              {t("landing.getStarted")} <ArrowRight className="w-4 h-4" />
             </button>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <figure className="bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0] overflow-hidden flex flex-col">
-              <HealthcareImage
-                src="/images/lifestyle/indian-balanced-thali.webp"
-                alt={t('guidance.mealCaption')}
-                className="aspect-[4/3] w-full"
-              />
-              <figcaption className="p-4 text-xs sm:text-sm text-[#475569] leading-relaxed">
-                {t('guidance.mealCaption')}
-              </figcaption>
-            </figure>
-
-            <figure className="bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0] overflow-hidden flex flex-col">
-              <HealthcareImage
-                src="/images/lifestyle/morning-park-walk.webp"
-                alt={t('guidance.walkCaption')}
-                className="aspect-[4/3] w-full"
-              />
-              <figcaption className="p-4 text-xs sm:text-sm text-[#475569] leading-relaxed">
-                {t('guidance.walkCaption')}
-              </figcaption>
-            </figure>
-
-            <figure className="bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0] overflow-hidden flex flex-col">
-              <HealthcareImage
-                src="/images/healthcare/vitals-monitoring.webp"
-                alt={t('landing.vitalsAlt')}
-                className="aspect-[4/3] w-full"
-              />
-              <figcaption className="p-4 text-xs sm:text-sm text-[#475569] leading-relaxed">
-                {t('guidance.vitalsCaption')}
-              </figcaption>
-            </figure>
-          </div>
         </div>
       </section>
 
-      {/* 7. Frequently Asked Questions */}
-      <section id="faq" className="max-w-4xl mx-auto w-full px-4 sm:px-6 py-14 sm:py-16 space-y-4">
-        <h2 className="font-display text-2xl font-bold text-[#0F172A] text-center mb-6 flex items-center justify-center gap-2">
-          <HelpCircle size={22} className="text-[#0D9488]" />
-          {t('landing.faqTitle')}
-        </h2>
-        {[
-          { q: t('landing.faq1Q'), a: t('landing.faq1A') },
-          { q: t('landing.faq2Q'), a: t('landing.faq2A') },
-          { q: t('landing.faq3Q'), a: t('landing.faq3A') },
-        ].map((item) => (
-          <div key={item.q} className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6">
-            <h3 className="font-display font-bold text-[#0F172A] text-base mb-1.5">{item.q}</h3>
-            <p className="text-sm text-[#64748B] leading-relaxed">{item.a}</p>
+      <footer className="py-8 bg-[#0a1628] text-white/60 text-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <BrandLogo className="w-7 h-7" />
+            <Lock className="w-3.5 h-3.5 text-teal-400" />
+            <span>© {new Date().getFullYear()} MediPredict AI</span>
           </div>
-        ))}
-      </section>
-
-      {/* 8. Privacy Information & Medical Disclaimer */}
-      <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-14">
-        <div className="rounded-2xl bg-[#F0FDFA] border border-teal-200 p-6 sm:p-8 space-y-4">
-          <div className="flex items-center gap-2 text-[#0F172A]">
-            <Lock size={18} className="text-[#0D9488]" />
-            <h2 className="font-display font-bold text-lg">{t('landing.privacyTitle')}</h2>
-          </div>
-          <p className="text-sm sm:text-base text-[#334155] leading-relaxed">{t('landing.privacyBody')}</p>
-          <div className="pt-3 border-t border-teal-200 flex items-start gap-2.5 text-xs sm:text-sm text-[#475569]">
-            <AlertCircle size={16} className="text-[#D97706] flex-shrink-0 mt-0.5" />
-            <span>{t('common.disclaimerBody')}</span>
-          </div>
-        </div>
-      </section>
-
-      {/* 9. Professional Footer */}
-      <footer className="bg-[#0F172A] text-slate-300 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="space-y-2.5">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#0D9488] flex items-center justify-center">
-                <Stethoscope size={18} className="text-white" />
-              </div>
-              <span className="font-display font-bold text-white text-lg">{t('brand')}</span>
-            </div>
-            <p className="text-xs text-slate-400">{t('landing.footerProjectNote')}</p>
-            <div className="pt-1">
-              <LanguageSwitcher />
-            </div>
-          </div>
-
-          <div className="space-y-2 text-sm">
-            <p className="font-semibold text-white">{t('landing.footerLinksTitle')}</p>
-            <ul className="space-y-1.5 text-slate-400 text-xs">
-              <li><button type="button" onClick={() => scrollTo('#top')} className="hover:text-white">{t('patientNav.home')}</button></li>
-              <li><button type="button" onClick={() => handlePatientAction('/patient/health-check/diabetes')} className="hover:text-white">{t('landing.diabetesCardTitle')}</button></li>
-              <li><button type="button" onClick={() => handlePatientAction('/patient/health-check/heart')} className="hover:text-white">{t('landing.heartCardTitle')}</button></li>
-              <li><button type="button" onClick={() => handlePatientAction('/patient/reports')} className="hover:text-white">{t('landing.reportsCardTitle')}</button></li>
-              <li><button type="button" onClick={() => handlePatientAction('/patient/health-guidance')} className="hover:text-white">{t('landing.guidanceCardTitle')}</button></li>
-              <li className="pt-2 border-t border-slate-800">
-                <button type="button" onClick={() => navigate('/login')} className="text-teal-400 hover:text-teal-300">
-                  {t('landing.footerStaffAccess')}
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          <div className="space-y-2 text-xs text-slate-400 leading-relaxed">
-            <p className="font-semibold text-white text-sm">{t('landing.footerPrivacyTitle')}</p>
-            <p>{t('landing.privacyBody')}</p>
-            <p className="pt-1 text-slate-500">{t('common.disclaimerBody')}</p>
-          </div>
+          <p className="text-center md:text-right max-w-2xl text-white/50">{t("landing.disclaimerFooter")}</p>
         </div>
       </footer>
     </div>
-  )
+  );
 }

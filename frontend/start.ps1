@@ -1,12 +1,11 @@
 # MediPredict AI - Quick Start Script (PowerShell)
-$ErrorActionPreference = "Stop"
-if (-not (Get-Command npm -ErrorAction SilentlyContinue) -and (Test-Path "C:\Program Files\nodejs")) {
-    $env:PATH = "C:\Program Files\nodejs;$env:PATH"
+$portableNode = "C:\Users\VICTUS\Downloads\node-portable"
+if (Test-Path "$portableNode\npm.cmd") {
+    $env:PATH = "$portableNode;$env:PATH"
 }
 Set-Location $PSScriptRoot
 if (-not (Test-Path "node_modules")) {
-    Write-Host "Installing frontend dependencies..." -ForegroundColor Yellow
-    npm install
+    npm install --legacy-peer-deps
 }
-Write-Host "Starting MediPredict AI Frontend at http://localhost:3000" -ForegroundColor Cyan
+Write-Host "Starting MediPredict AI at http://localhost:3000" -ForegroundColor Cyan
 npm run dev

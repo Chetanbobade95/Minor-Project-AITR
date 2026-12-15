@@ -1,190 +1,129 @@
-import React, { Suspense, lazy } from 'react'
+import React from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { AppProvider, useApp, roleHomePath } from './context/AppContext'
+import { AppProvider, useApp, getHomeRouteForRole } from './context/AppContext'
+import { LanguageProvider } from './context/LanguageContext'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
-import PatientSelfRegisterPage from './pages/PatientSelfRegisterPage'
-import UnauthorizedPage from './pages/UnauthorizedPage'
-import NotFoundPage from './pages/NotFoundPage'
-
+import RegisterPage from './pages/RegisterPage'
+import Dashboard from './pages/Dashboard'
+import PatientRegistration from './pages/PatientRegistration'
+import PatientOnboarding from './pages/PatientOnboarding'
+import DiabetesPrediction from './pages/DiabetesPrediction'
+import CardiovascularPrediction from './pages/CardiovascularPrediction'
+import UnifiedAssessment from './pages/UnifiedAssessment'
+import ExplainableAI from './pages/ExplainableAI'
+import MedicalReportScanner from './pages/MedicalReportScanner'
+import WhatIfSimulator from './pages/WhatIfSimulator'
+import PatientReport from './pages/PatientReport'
+import ClinicalAnalytics from './pages/ClinicalAnalytics'
+import ModelPerformance from './pages/ModelPerformance'
+import AlertMonitoring from './pages/AlertMonitoring'
+import DoctorRecommendations from './pages/DoctorRecommendations'
+import HealthHistory from './pages/HealthHistory'
+import ProfileSettings from './pages/ProfileSettings'
+import DoctorDashboard from './pages/DoctorDashboard'
+import DoctorPatients from './pages/DoctorPatients'
+import DoctorProfileSettings from './pages/DoctorProfileSettings'
+import AppointmentsPage from './pages/AppointmentsPage'
+import AdminDashboard from './pages/AdminDashboard'
+import AccessDenied from './pages/AccessDenied'
 import Layout from './components/Layout'
-import PatientLayout from './components/PatientLayout'
-import AdminLayout from './components/AdminLayout'
-import LoadingSpinner from './components/LoadingSpinner'
-import ScrollToTop from './components/ScrollToTop'
 
-import PatientHome from './pages/patient/PatientHome'
-import PatientHealthCheckHub from './pages/patient/PatientHealthCheckHub'
-
-// Route-level code splitting for heavy charts, wizards, and Admin/Doctor views
-const PatientHealthCheckWizard = lazy(() => import('./pages/patient/PatientHealthCheckWizard'))
-const PatientHealthTracker = lazy(() => import('./pages/patient/PatientHealthTracker'))
-const PatientCheckResultPage = lazy(() => import('./pages/patient/PatientCheckResultPage'))
-const PatientFriendlyReport = lazy(() => import('./pages/patient/PatientFriendlyReport'))
-const PatientHealthHistory = lazy(() => import('./pages/patient/PatientHealthHistory'))
-const PatientHealthGuidance = lazy(() => import('./pages/patient/PatientHealthGuidance'))
-const PatientProfilePage = lazy(() => import('./pages/patient/PatientProfilePage'))
-const PatientHelpPage = lazy(() => import('./pages/patient/PatientHelpPage'))
-
-const Dashboard = lazy(() => import('./pages/Dashboard'))
-const PatientsDirectory = lazy(() => import('./pages/PatientsDirectory'))
-const PatientRegistration = lazy(() => import('./pages/PatientRegistration'))
-const DoctorPatientDetailPage = lazy(() => import('./pages/doctor/DoctorPatientDetailPage'))
-const DoctorPredictionsHub = lazy(() => import('./pages/doctor/DoctorPredictionsHub'))
-const DoctorProfilePage = lazy(() => import('./pages/doctor/DoctorProfilePage'))
-const DiabetesPrediction = lazy(() => import('./pages/DiabetesPrediction'))
-const CardiovascularPrediction = lazy(() => import('./pages/CardiovascularPrediction'))
-const ExplainableAI = lazy(() => import('./pages/ExplainableAI'))
-const PatientReport = lazy(() => import('./pages/PatientReport'))
-const ClinicalAnalytics = lazy(() => import('./pages/ClinicalAnalytics'))
-const AlertMonitoring = lazy(() => import('./pages/AlertMonitoring'))
-
-const AdminOverviewPage = lazy(() => import('./pages/admin/AdminOverviewPage'))
-const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'))
-const AdminDatasetsPage = lazy(() => import('./pages/admin/AdminDatasetsPage'))
-const ModelPerformance = lazy(() => import('./pages/ModelPerformance'))
-const AdminDataQualityPage = lazy(() => import('./pages/admin/AdminDataQualityPage'))
-const AdminSystemHealthPage = lazy(() => import('./pages/admin/AdminSystemHealthPage'))
-const AdminAuditLogsPage = lazy(() => import('./pages/admin/AdminAuditLogsPage'))
-
-function PageFallback() {
-  return (
-    <div className="py-16 flex items-center justify-center">
-      <LoadingSpinner message="Loading…" />
-    </div>
-  )
-}
-
-function ProtectedRoute({ allowedRoles, children }) {
-  const { isAuthenticated, authChecking, user } = useApp()
+function ProtectedRoute({ children }) {
+  const { isAuthenticated, authLoading } = useApp()
   const location = useLocation()
-
-  if (authChecking) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
-        <LoadingSpinner message="Verifying session…" />
-      </div>
-    )
+  if (authLoading) {
+    return <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">Verifying session...</div>
   }
-
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />
   }
-
-  if (allowedRoles && !allowedRoles.includes(user?.role)) {
-    return <UnauthorizedPage />
-  }
-
   return children
 }
 
-function LegacyAppRedirect() {
-  const { isAuthenticated, authChecking, user } = useApp()
-  if (authChecking) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
-        <LoadingSpinner message="Verifying session…" />
-      </div>
-    )
+function RoleRoute({ allowedRoles, children }) {
+  const { isAuthenticated, authLoading, user } = useApp()
+  if (authLoading) {
+    return <div className="p-8 text-center text-sm text-slate-500">Checking permissions...</div>
   }
-  if (!isAuthenticated) return <Navigate to="/login" replace />
-  return <Navigate to={roleHomePath(user?.role)} replace />
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />
+  }
+  if (!allowedRoles.includes(user?.role)) {
+    return <AccessDenied requiredRoles={allowedRoles} />
+  }
+  return children
+}
+
+function RoleHomeRedirect() {
+  const { user, isAuthenticated, authLoading } = useApp()
+  if (authLoading) {
+    return <div className="p-8 text-center text-sm text-slate-500">Loading workspace...</div>
+  }
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />
+  }
+  return <Navigate to={getHomeRouteForRole(user)} replace />
 }
 
 function App() {
   return (
     <AppProvider>
-      <Router>
-        <ScrollToTop />
-        <Suspense fallback={<PageFallback />}>
-          <Routes>
-            {/* Public Routes */}
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<PatientSelfRegisterPage />} />
-            <Route path="/unauthorized" element={<UnauthorizedPage />} />
+      <LanguageProvider>
+        <Router>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
 
-            {/* Patient Portal */}
-            <Route
-              path="/patient"
-              element={
-                <ProtectedRoute allowedRoles={['Patient']}>
-                  <PatientLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<Navigate to="/patient/dashboard" replace />} />
-              <Route path="dashboard" element={<PatientHome />} />
-              <Route path="home" element={<Navigate to="/patient/dashboard" replace />} />
-              <Route path="health-check" element={<PatientHealthCheckHub />} />
-              <Route path="health-check/diabetes" element={<PatientHealthCheckWizard fixedType="diabetes" />} />
-              <Route path="health-check/heart" element={<PatientHealthCheckWizard fixedType="cardiovascular" />} />
-              <Route path="health-check/results/:id" element={<PatientCheckResultPage />} />
-              <Route path="health-tracker" element={<PatientHealthTracker />} />
-              <Route path="reports" element={<PatientFriendlyReport />} />
-              <Route path="reports/:id" element={<PatientFriendlyReport />} />
-              <Route path="history" element={<PatientHealthHistory />} />
-              <Route path="health-guidance" element={<PatientHealthGuidance />} />
-              <Route path="guidance" element={<Navigate to="/patient/health-guidance" replace />} />
-              <Route path="profile" element={<PatientProfilePage />} />
-              <Route path="support" element={<PatientHelpPage />} />
-              <Route path="help" element={<Navigate to="/patient/support" replace />} />
-            </Route>
+          <Route
+            path="/app"
+            element={
+              <ProtectedRoute>
+                <Layout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<RoleHomeRedirect />} />
 
-            {/* Doctor Portal */}
-            <Route
-              path="/doctor"
-              element={
-                <ProtectedRoute allowedRoles={['Doctor', 'Admin']}>
-                  <Layout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<Navigate to="/doctor/dashboard" replace />} />
-              <Route path="dashboard" element={<Dashboard />} />
-              <Route path="patients" element={<PatientsDirectory />} />
-              <Route path="patients/register" element={<PatientRegistration />} />
-              <Route path="patients/:id" element={<DoctorPatientDetailPage />} />
-              <Route path="predictions" element={<DoctorPredictionsHub />} />
-              <Route path="predictions/diabetes" element={<DiabetesPrediction />} />
-              <Route path="predictions/cardiovascular" element={<CardiovascularPrediction />} />
-              <Route path="predict/diabetes" element={<Navigate to="/doctor/predictions/diabetes" replace />} />
-              <Route path="predict/cardiovascular" element={<Navigate to="/doctor/predictions/cardiovascular" replace />} />
-              <Route path="analytics" element={<ClinicalAnalytics />} />
-              <Route path="explainable-ai" element={<ExplainableAI />} />
-              <Route path="alerts" element={<AlertMonitoring />} />
-              <Route path="reports" element={<PatientReport />} />
-              <Route path="profile" element={<DoctorProfilePage />} />
-            </Route>
+            {/* Patient & Admin routes */}
+            <Route path="onboarding" element={<RoleRoute allowedRoles={['patient']}><PatientOnboarding /></RoleRoute>} />
+            <Route path="dashboard" element={<RoleRoute allowedRoles={['patient', 'admin']}><Dashboard /></RoleRoute>} />
+            <Route path="predict/diabetes" element={<RoleRoute allowedRoles={['patient', 'admin']}><DiabetesPrediction /></RoleRoute>} />
+            <Route path="predict/cardiovascular" element={<RoleRoute allowedRoles={['patient', 'admin']}><CardiovascularPrediction /></RoleRoute>} />
+            <Route path="assess/unified" element={<RoleRoute allowedRoles={['patient', 'admin']}><UnifiedAssessment /></RoleRoute>} />
+            <Route path="explainable-ai" element={<RoleRoute allowedRoles={['patient', 'doctor', 'admin']}><ExplainableAI /></RoleRoute>} />
+            <Route path="reports/scanner" element={<RoleRoute allowedRoles={['patient', 'admin']}><MedicalReportScanner /></RoleRoute>} />
+            <Route path="forecast" element={<RoleRoute allowedRoles={['patient', 'admin']}><WhatIfSimulator /></RoleRoute>} />
+            <Route path="doctors" element={<RoleRoute allowedRoles={['patient', 'admin']}><DoctorRecommendations /></RoleRoute>} />
+            <Route path="appointments" element={<RoleRoute allowedRoles={['patient', 'admin']}><AppointmentsPage /></RoleRoute>} />
 
-            {/* Admin Portal */}
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute allowedRoles={['Admin']}>
-                  <AdminLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<Navigate to="/admin/dashboard" replace />} />
-              <Route path="dashboard" element={<AdminOverviewPage />} />
-              <Route path="overview" element={<Navigate to="/admin/dashboard" replace />} />
-              <Route path="users" element={<AdminUsersPage />} />
-              <Route path="datasets" element={<AdminDatasetsPage />} />
-              <Route path="models" element={<Navigate to="/admin/model-performance" replace />} />
-              <Route path="model-performance" element={<ModelPerformance />} />
-              <Route path="data-quality" element={<AdminDataQualityPage />} />
-              <Route path="system-health" element={<AdminSystemHealthPage />} />
-              <Route path="audit-logs" element={<AdminAuditLogsPage />} />
-              <Route path="settings" element={<Navigate to="/admin/dashboard" replace />} />
-            </Route>
+            {/* Shared role-filtered clinical routes */}
+            <Route path="history" element={<RoleRoute allowedRoles={['patient', 'admin']}><HealthHistory /></RoleRoute>} />
+            <Route path="reports" element={<RoleRoute allowedRoles={['patient', 'doctor', 'admin']}><PatientReport /></RoleRoute>} />
+            <Route path="alerts" element={<RoleRoute allowedRoles={['patient', 'doctor', 'admin']}><AlertMonitoring /></RoleRoute>} />
+            <Route path="profile" element={<RoleRoute allowedRoles={['patient', 'admin']}><ProfileSettings /></RoleRoute>} />
+            <Route path="settings" element={<RoleRoute allowedRoles={['patient', 'admin']}><ProfileSettings /></RoleRoute>} />
 
-            {/* Legacy /app fallback & 404 */}
-            <Route path="/app/*" element={<LegacyAppRedirect />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </Suspense>
+            {/* Doctor portal routes */}
+            <Route path="doctor/dashboard" element={<RoleRoute allowedRoles={['doctor', 'admin']}><DoctorDashboard /></RoleRoute>} />
+            <Route path="doctor/patients" element={<RoleRoute allowedRoles={['doctor', 'admin']}><DoctorPatients /></RoleRoute>} />
+            <Route path="doctor/records" element={<RoleRoute allowedRoles={['doctor', 'admin']}><DoctorPatients /></RoleRoute>} />
+            <Route path="doctor/appointments" element={<RoleRoute allowedRoles={['doctor', 'admin']}><AppointmentsPage /></RoleRoute>} />
+            <Route path="doctor/followups" element={<RoleRoute allowedRoles={['doctor', 'admin']}><AlertMonitoring /></RoleRoute>} />
+            <Route path="doctor/profile" element={<RoleRoute allowedRoles={['doctor']}><DoctorProfileSettings /></RoleRoute>} />
+
+            {/* Admin-only routes */}
+            <Route path="admin/dashboard" element={<RoleRoute allowedRoles={['admin']}><AdminDashboard /></RoleRoute>} />
+            <Route path="patients/register" element={<RoleRoute allowedRoles={['admin']}><PatientRegistration /></RoleRoute>} />
+            <Route path="analytics" element={<RoleRoute allowedRoles={['admin']}><ClinicalAnalytics /></RoleRoute>} />
+            <Route path="model-performance" element={<RoleRoute allowedRoles={['admin']}><ModelPerformance /></RoleRoute>} />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </Router>
+      </LanguageProvider>
     </AppProvider>
   )
 }

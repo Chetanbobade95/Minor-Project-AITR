@@ -4,7 +4,6 @@ __pycache__/
 .env
 .env.*
 !.env.example
-.local_auth_secret
 *.db
 *.sqlite3
 venv/

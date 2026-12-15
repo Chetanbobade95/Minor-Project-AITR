@@ -1,37 +1,34 @@
 import React from 'react'
-import { useTranslation } from 'react-i18next'
-import { Globe } from 'lucide-react'
-import { LANG_STORAGE_KEY } from '../i18n'
-import api, { TOKEN_STORAGE_KEY } from '../services/api'
+import { Languages } from 'lucide-react'
+import { useLanguage } from '../context/LanguageContext'
 
-export default function LanguageSwitcher({ className = '' }) {
-  const { i18n, t } = useTranslation()
-  const current = i18n.language === 'hi' ? 'hi' : 'en'
-
-  const setLanguage = async (lang) => {
-    i18n.changeLanguage(lang)
-    try {
-      localStorage.setItem(LANG_STORAGE_KEY, lang)
-      if (localStorage.getItem(TOKEN_STORAGE_KEY)) {
-        await api.updateLanguagePreference(lang)
-      }
-    } catch {
-      // Preference remains saved locally even if offline
-    }
-  }
+export default function LanguageSwitcher({ dark = false }) {
+  const { lang, setLanguage } = useLanguage()
 
   return (
     <div
-      className={`inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 ${className}`}
+      className={`inline-flex items-center rounded-xl border p-0.5 text-xs font-semibold ${
+        dark
+          ? 'bg-white/10 border-white/20 text-white'
+          : 'bg-slate-100 border-slate-200 text-slate-700'
+      }`}
       role="group"
-      aria-label={t('lang.switchLabel')}
+      aria-label="Language Switcher"
     >
-      <Globe size={14} className="text-teal-600 ml-1.5 mr-0.5 hidden sm:inline" aria-hidden="true" />
+      <span className={`px-2 hidden md:inline-flex items-center ${dark ? 'text-teal-300' : 'text-teal-700'}`}>
+        <Languages className="w-3.5 h-3.5" />
+      </span>
       <button
         type="button"
         onClick={() => setLanguage('en')}
-        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
-          current === 'en' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+        className={`px-2.5 py-1 rounded-lg transition-all ${
+          lang === 'en'
+            ? dark
+              ? 'bg-teal-500 text-slate-950 shadow-sm'
+              : 'bg-[#1e3a5f] text-white shadow-sm'
+            : dark
+              ? 'text-white/80 hover:text-white'
+              : 'text-slate-600 hover:text-slate-900'
         }`}
       >
         EN
@@ -39,11 +36,17 @@ export default function LanguageSwitcher({ className = '' }) {
       <button
         type="button"
         onClick={() => setLanguage('hi')}
-        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
-          current === 'hi' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+        className={`px-2.5 py-1 rounded-lg transition-all ${
+          lang === 'hi'
+            ? dark
+              ? 'bg-teal-500 text-slate-950 shadow-sm'
+              : 'bg-[#1e3a5f] text-white shadow-sm'
+            : dark
+              ? 'text-white/80 hover:text-white'
+              : 'text-slate-600 hover:text-slate-900'
         }`}
       >
-        हिन्दी
+        हिंदी
       </button>
     </div>
   )

@@ -1,35 +1,33 @@
 """
-Patients Router — Full CRUD, search, pagination, duplicate detection,
-data quality validation, and patient prediction/alert history.
+Patients Router — One-to-One permanent Patient ID enforcement and RBAC access control.
 """
 
-from __future__ import annotations
-
-import json
-from datetime import datetime, timezone
 from typing import List, Optional
-
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.auth import assert_patient_access, get_current_user, log_audit, require_role
-from app.data_quality import (
-    compute_patient_completeness,
-    find_duplicate_patient,
-    validate_patient_measurements,
+from app.database import get_db, PatientDB, UserDB
+from app.utils.security import get_current_user, require_roles
+from app.services.patient_service import (
+    serialize_patient,
+    can_access_patient,
+    get_accessible_patients,
+    get_patient_by_user,
+    generate_next_patient_id,
+    is_profile_complete,
 )
-from app.database import AlertDB, FollowUpDB, PatientDB, PredictionDB, UserDB, get_db, next_patient_id
+from app.services.audit_service import record_audit
 
 router = APIRouter()
 
 
-class PatientWriteIn(BaseModel):
+class PatientRegisterIn(BaseModel):
     id: Optional[str] = None
     patientId: Optional[str] = None
-    name: str
-    age: int
-    gender: str
+    name: Optional[str] = None
+    age: Optional[int] = None
+    gender: Optional[str] = None
     height: Optional[float] = None
     height_cm: Optional[float] = None
     weight: Optional[float] = None
@@ -50,267 +48,118 @@ class PatientWriteIn(BaseModel):
     familyHeartDisease: Optional[str] = None
     family_heart: Optional[str] = None
     conditions: Optional[List[str]] = None
-    existing_conditions: Optional[str] = ""
-    medications: Optional[str] = ""
-    notes: Optional[str] = ""
+    existing_conditions: Optional[str] = None
+    medications: Optional[str] = None
+    notes: Optional[str] = None
     contact: Optional[str] = None
     dob: Optional[str] = None
-    allow_duplicate: bool = False
+    address: Optional[str] = None
 
 
-def _normalize_payload(payload: PatientWriteIn) -> dict:
+def _apply_patient_updates(patient: PatientDB, payload: PatientRegisterIn) -> None:
+    if payload.name:
+        patient.name = payload.name.strip()
+    if payload.age is not None:
+        patient.age = payload.age
+    if payload.gender:
+        patient.gender = payload.gender
     h = payload.height_cm if payload.height_cm is not None else payload.height
     w = payload.weight_kg if payload.weight_kg is not None else payload.weight
+    if h is not None:
+        patient.height_cm = h
+    if w is not None:
+        patient.weight_kg = w
+    if payload.bmi is not None:
+        patient.bmi = payload.bmi
+    elif patient.height_cm and patient.weight_kg and patient.height_cm > 0:
+        patient.bmi = round(patient.weight_kg / ((patient.height_cm / 100.0) ** 2), 1)
     sbp = payload.systolic_bp if payload.systolic_bp is not None else payload.bpSystolic
     dbp = payload.diastolic_bp if payload.diastolic_bp is not None else payload.bpDiastolic
-    bmi = round(w / ((h / 100.0) ** 2), 1) if (h and w and h > 0) else payload.bmi
-
-    conditions_str = payload.existing_conditions or ""
+    if sbp is not None:
+        patient.systolic_bp = sbp
+    if dbp is not None:
+        patient.diastolic_bp = dbp
+    if payload.smoking or payload.smokingStatus:
+        patient.smoking = payload.smoking or payload.smokingStatus
+    if payload.alcohol or payload.alcoholConsumption:
+        patient.alcohol = payload.alcohol or payload.alcoholConsumption
+    if payload.physical_activity or payload.physicalActivity:
+        patient.physical_activity = payload.physical_activity or payload.physicalActivity
+    if payload.family_diabetes or payload.familyDiabetes:
+        patient.family_diabetes = payload.family_diabetes or payload.familyDiabetes
+    if payload.family_heart or payload.familyHeartDisease:
+        patient.family_heart = payload.family_heart or payload.familyHeartDisease
     if payload.conditions is not None:
-        conditions_str = ", ".join(payload.conditions)
-
-    return {
-        "name": (payload.name or "").strip(),
-        "age": payload.age,
-        "gender": (payload.gender or "").strip(),
-        "height_cm": h,
-        "weight_kg": w,
-        "bmi": bmi,
-        "systolic_bp": sbp,
-        "diastolic_bp": dbp,
-        "smoking": payload.smoking or payload.smokingStatus or "Never",
-        "alcohol": payload.alcohol or payload.alcoholConsumption or "None",
-        "physical_activity": payload.physical_activity or payload.physicalActivity or "Moderate",
-        "family_diabetes": payload.family_diabetes or payload.familyDiabetes or "Unknown",
-        "family_heart": payload.family_heart or payload.familyHeartDisease or "Unknown",
-        "existing_conditions": conditions_str,
-        "medications": (payload.medications or "").strip(),
-        "notes": (payload.notes or "").strip(),
-        "contact": payload.contact.strip() if payload.contact else None,
-        "dob": payload.dob.strip() if payload.dob else None,
-    }
-
-
-def _serialize_patient(p: PatientDB, db: Session, pred_map: Optional[dict] = None) -> dict:
-    if pred_map is not None:
-        latest_diab = pred_map.get((p.id, "diabetes"))
-        latest_cv = pred_map.get((p.id, "cardiovascular"))
-    else:
-        latest_diab = (
-            db.query(PredictionDB)
-            .filter(PredictionDB.patient_id == p.id, PredictionDB.prediction_type == "diabetes")
-            .order_by(PredictionDB.created_at.desc(), PredictionDB.id.desc())
-            .first()
-        )
-        latest_cv = (
-            db.query(PredictionDB)
-            .filter(PredictionDB.patient_id == p.id, PredictionDB.prediction_type == "cardiovascular")
-            .order_by(PredictionDB.created_at.desc(), PredictionDB.id.desc())
-            .first()
-        )
-
-    comp = compute_patient_completeness(p)
-    warnings = []
-    if p.quality_warnings:
-        try:
-            warnings = json.loads(p.quality_warnings)
-        except Exception:
-            warnings = []
-
-    return {
-        "id": p.id,
-        "name": p.name,
-        "age": p.age,
-        "gender": p.gender,
-        "height_cm": p.height_cm,
-        "weight_kg": p.weight_kg,
-        "bmi": p.bmi,
-        "systolic_bp": p.systolic_bp,
-        "diastolic_bp": p.diastolic_bp,
-        "smoking": p.smoking,
-        "alcohol": p.alcohol,
-        "physical_activity": p.physical_activity,
-        "family_diabetes": p.family_diabetes,
-        "family_heart": p.family_heart,
-        "existing_conditions": p.existing_conditions,
-        "medications": p.medications,
-        "notes": p.notes,
-        "contact": p.contact,
-        "dob": p.dob,
-        "data_completeness": comp["completeness_score"],
-        "missing_fields": comp["missing_fields"],
-        "quality_warnings": warnings,
-        "diabetesRisk": latest_diab.risk_level if latest_diab else "Not Assessed",
-        "diabetesProbability": latest_diab.probability if latest_diab else None,
-        "cvRisk": latest_cv.risk_level if latest_cv else "Not Assessed",
-        "cvProbability": latest_cv.probability if latest_cv else None,
-        "date": p.registered_at.strftime("%Y-%m-%d") if p.registered_at else None,
-        "registered_at": p.registered_at.isoformat() if p.registered_at else None,
-        "updated_at": p.updated_at.isoformat() if p.updated_at else None,
-    }
-
-
-class PatientSelfProfileUpdate(BaseModel):
-    name: str
-    age: Optional[int] = None
-    dob: Optional[str] = None
-    gender: str
-    contact: Optional[str] = None
-    height_cm: Optional[float] = None
-    weight_kg: Optional[float] = None
-    systolic_bp: Optional[int] = None
-    diastolic_bp: Optional[int] = None
-    smoking: Optional[str] = None
-    alcohol: Optional[str] = None
-    physical_activity: Optional[str] = None
-    family_diabetes: Optional[str] = None
-    family_heart: Optional[str] = None
-    preferred_language: Optional[str] = None
-
-
-@router.get("/me")
-def get_my_patient_profile(
-    current_user: UserDB = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    if not current_user.patient_id:
-        raise HTTPException(status_code=404, detail="No patient profile is linked to this account.")
-    patient = db.query(PatientDB).filter(PatientDB.id == current_user.patient_id).first()
-    if not patient:
-        raise HTTPException(status_code=404, detail="Linked patient profile not found.")
-    data = _serialize_patient(patient, db)
-    data["preferred_language"] = current_user.preferred_language
-    return data
-
-
-@router.put("/me")
-def update_my_patient_profile(
-    payload: PatientSelfProfileUpdate,
-    current_user: UserDB = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    if not current_user.patient_id:
-        raise HTTPException(status_code=404, detail="No patient profile is linked to this account.")
-    patient = db.query(PatientDB).filter(PatientDB.id == current_user.patient_id).first()
-    if not patient:
-        raise HTTPException(status_code=404, detail="Linked patient profile not found.")
-
-    age_val = payload.age if payload.age is not None else patient.age
-    bmi = (
-        round(payload.weight_kg / ((payload.height_cm / 100.0) ** 2), 1)
-        if payload.height_cm and payload.weight_kg and payload.height_cm > 0
-        else patient.bmi
-    )
-    norm = {
-        "name": payload.name.strip(),
-        "age": age_val,
-        "gender": payload.gender.strip(),
-        "height_cm": payload.height_cm if payload.height_cm is not None else patient.height_cm,
-        "weight_kg": payload.weight_kg if payload.weight_kg is not None else patient.weight_kg,
-        "bmi": bmi,
-        "systolic_bp": payload.systolic_bp if payload.systolic_bp is not None else patient.systolic_bp,
-        "diastolic_bp": payload.diastolic_bp if payload.diastolic_bp is not None else patient.diastolic_bp,
-        "smoking": payload.smoking or patient.smoking or "Never",
-        "alcohol": payload.alcohol or patient.alcohol or "None",
-        "physical_activity": payload.physical_activity or patient.physical_activity or "Moderate",
-        "family_diabetes": payload.family_diabetes or patient.family_diabetes or "Unknown",
-        "family_heart": payload.family_heart or patient.family_heart or "Unknown",
-        "contact": payload.contact.strip() if payload.contact is not None else patient.contact,
-        "dob": payload.dob.strip() if payload.dob is not None else patient.dob,
-    }
-    dq = validate_patient_measurements(norm)
-    if not dq["valid"]:
-        raise HTTPException(status_code=422, detail="; ".join(dq["errors"]))
-
-    for k, v in norm.items():
-        setattr(patient, k, v)
-    patient.data_completeness = dq["completeness_score"]
-    patient.quality_warnings = json.dumps(dq["warnings"])
-    patient.updated_at = datetime.now(timezone.utc)
-
-    current_user.full_name = norm["name"]
-    if payload.preferred_language in ("en", "hi"):
-        current_user.preferred_language = payload.preferred_language
-
-    log_audit(db, current_user, "UPDATE_OWN_PROFILE", "patient", patient.id, "Patient updated own profile")
-    db.commit()
-    db.refresh(patient)
-    out = _serialize_patient(patient, db)
-    out["preferred_language"] = current_user.preferred_language
-    return out
-
-
-@router.post("/validate")
-def validate_patient_quality(
-    payload: PatientWriteIn,
-    current_user: UserDB = Depends(require_role("Doctor", "Admin")),  # noqa: ARG001
-    db: Session = Depends(get_db),
-):
-    norm = _normalize_payload(payload)
-    dq = validate_patient_measurements(norm)
-    dup = find_duplicate_patient(
-        db, PatientDB, norm["name"], norm["age"], norm["contact"], norm["dob"], exclude_id=payload.id or payload.patientId
-    )
-    if dup:
-        dq["warnings"].append(f"Possible duplicate record found: {dup.name} ({dup.id}).")
-    dq["duplicate_candidate"] = {"id": dup.id, "name": dup.name} if dup else None
-    return dq
+        patient.existing_conditions = ", ".join(payload.conditions)
+    elif payload.existing_conditions is not None:
+        patient.existing_conditions = payload.existing_conditions
+    if payload.medications is not None:
+        patient.medications = payload.medications
+    if payload.notes is not None:
+        patient.notes = payload.notes
+    if payload.contact is not None:
+        patient.contact = payload.contact
+    if payload.dob is not None:
+        patient.dob = payload.dob
+    if payload.address is not None:
+        patient.address = payload.address
+    patient.profile_completed = is_profile_complete(patient)
 
 
 @router.get("")
 def list_patients(
-    search: Optional[str] = Query(None),
-    risk: Optional[str] = Query(None),
-    date_from: Optional[str] = Query(None),
-    date_to: Optional[str] = Query(None),
-    page: int = Query(1, ge=1),
-    page_size: int = Query(50, ge=1, le=200),
     current_user: UserDB = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    if current_user.role == "Patient":
-        if not current_user.patient_id:
-            return {"items": [], "total": 0, "page": 1, "page_size": page_size, "total_pages": 1}
-        own = db.query(PatientDB).filter(PatientDB.id == current_user.patient_id).first()
-        items = [_serialize_patient(own, db)] if own else []
-        return {"items": items, "total": len(items), "page": 1, "page_size": page_size, "total_pages": 1}
+    return get_accessible_patients(db, current_user)
 
-    q = db.query(PatientDB).order_by(PatientDB.registered_at.desc(), PatientDB.id.desc())
-    all_patients = q.all()
 
-    # Batch load latest prediction per (patient_id, prediction_type) to avoid 2N queries
-    pred_map = {}
-    for pr in db.query(PredictionDB).order_by(PredictionDB.created_at.desc(), PredictionDB.id.desc()).all():
-        key = (pr.patient_id, pr.prediction_type)
-        if key not in pred_map:
-            pred_map[key] = pr
+@router.get("/me")
+def get_my_patient_profile(
+    current_user: UserDB = Depends(require_roles("patient")),
+    db: Session = Depends(get_db),
+):
+    patient = get_patient_by_user(db, current_user.id)
+    if not patient:
+        patient = PatientDB(
+            id=generate_next_patient_id(db),
+            user_id=current_user.id,
+            name=current_user.full_name,
+            age=30,
+            gender="Other",
+            profile_completed=False,
+        )
+        db.add(patient)
+        db.commit()
+        db.refresh(patient)
+    return serialize_patient(patient, db)
 
-    serialized = []
-    for p in all_patients:
-        item = _serialize_patient(p, db, pred_map=pred_map)
-        if search and search.strip():
-            s = search.strip().lower()
-            if s not in (item["name"] or "").lower() and s not in (item["id"] or "").lower():
-                continue
-        if risk and risk != "All":
-            if item["diabetesRisk"] != risk and item["cvRisk"] != risk:
-                continue
-        if date_from and item["date"] and item["date"] < date_from:
-            continue
-        if date_to and item["date"] and item["date"] > date_to:
-            continue
-        serialized.append(item)
 
-    total = len(serialized)
-    start = (page - 1) * page_size
-    end = start + page_size
-    return {
-        "items": serialized[start:end],
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-        "total_pages": max(1, (total + page_size - 1) // page_size),
-    }
+@router.put("/me")
+def update_my_patient_profile(
+    payload: PatientRegisterIn,
+    current_user: UserDB = Depends(require_roles("patient")),
+    db: Session = Depends(get_db),
+):
+    patient = get_patient_by_user(db, current_user.id)
+    if not patient:
+        patient = PatientDB(
+            id=generate_next_patient_id(db),
+            user_id=current_user.id,
+            name=payload.name or current_user.full_name,
+            age=payload.age or 30,
+            gender=payload.gender or "Other",
+        )
+        db.add(patient)
+
+    _apply_patient_updates(patient, payload)
+    if payload.name:
+        current_user.full_name = payload.name.strip()
+
+    db.commit()
+    db.refresh(patient)
+    record_audit(db, action="patient_profile_updated", resource_type="patient", resource_id=patient.id, user=current_user)
+    return serialize_patient(patient, db)
 
 
 @router.get("/{patient_id}")
@@ -319,158 +168,88 @@ def get_patient(
     current_user: UserDB = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    assert_patient_access(current_user, patient_id)
     patient = db.query(PatientDB).filter(PatientDB.id == patient_id).first()
     if not patient:
         raise HTTPException(status_code=404, detail=f"Patient {patient_id} not found")
-
-    data = _serialize_patient(patient, db)
-
-    preds = (
-        db.query(PredictionDB)
-        .filter(PredictionDB.patient_id == patient_id)
-        .order_by(PredictionDB.created_at.desc(), PredictionDB.id.desc())
-        .all()
-    )
-    alerts = (
-        db.query(AlertDB)
-        .filter(AlertDB.patient_id == patient_id)
-        .order_by(AlertDB.created_at.desc(), AlertDB.id.desc())
-        .all()
-    )
-    follow_ups = (
-        db.query(FollowUpDB)
-        .filter(FollowUpDB.patient_id == patient_id)
-        .order_by(FollowUpDB.created_at.desc())
-        .all()
-    )
-
-    data["predictions"] = [
-        {
-            "id": pr.id,
-            "prediction_type": pr.prediction_type,
-            "probability": pr.probability,
-            "risk_level": pr.risk_level,
-            "input_data": json.loads(pr.input_data) if pr.input_data else {},
-            "factors": json.loads(pr.factors) if pr.factors else [],
-            "recommendations": json.loads(pr.recommendations) if pr.recommendations else [],
-            "model_name": pr.model_name,
-            "model_version": pr.model_version,
-            "shap_available": bool(pr.shap_available),
-            "shap_baseline": pr.shap_baseline,
-            "created_at": pr.created_at.isoformat() if pr.created_at else None,
-        }
-        for pr in preds
-    ]
-    data["alerts"] = [
-        {
-            "id": a.id,
-            "category": a.category,
-            "type": a.alert_type,
-            "message": a.message,
-            "read": bool(a.is_read),
-            "time": a.created_at.strftime("%Y-%m-%d %H:%M") if a.created_at else "",
-        }
-        for a in alerts
-    ]
-    data["follow_ups"] = [
-        {
-            "id": fu.id,
-            "title": fu.title,
-            "due_date": fu.due_date,
-            "priority": fu.priority,
-            "status": fu.status,
-            "notes": fu.notes,
-        }
-        for fu in follow_ups
-    ]
-    return data
+    if not can_access_patient(db, current_user, patient):
+        record_audit(
+            db,
+            action="patient_access_denied",
+            resource_type="patient",
+            resource_id=patient_id,
+            user=current_user,
+            status_code=403,
+        )
+        raise HTTPException(status_code=403, detail="Access denied to this patient record.")
+    record_audit(db, action="patient_view", resource_type="patient", resource_id=patient_id, user=current_user)
+    return serialize_patient(patient, db)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def register_patient(
-    payload: PatientWriteIn,
-    current_user: UserDB = Depends(require_role("Doctor", "Admin")),
-    db: Session = Depends(get_db),
-):
-    pid = (payload.id or payload.patientId or "").strip()
-    if not pid:
-        pid = next_patient_id(db)
-
-    if db.query(PatientDB).filter(PatientDB.id == pid).first():
-        raise HTTPException(status_code=409, detail=f"Patient ID {pid} already exists")
-
-    norm = _normalize_payload(payload)
-    dq = validate_patient_measurements(norm)
-    if not dq["valid"]:
-        raise HTTPException(status_code=422, detail="; ".join(dq["errors"]))
-
-    if not payload.allow_duplicate:
-        dup = find_duplicate_patient(db, PatientDB, norm["name"], norm["age"], norm["contact"], norm["dob"])
-        if dup:
-            raise HTTPException(
-                status_code=409,
-                detail=f"Probable duplicate patient detected: {dup.name} ({dup.id}). Confirm override to register anyway.",
-            )
-
-    patient = PatientDB(
-        id=pid,
-        **norm,
-        data_completeness=dq["completeness_score"],
-        quality_warnings=json.dumps(dq["warnings"]),
-        created_by=current_user.username,
-    )
-    db.add(patient)
-    log_audit(db, current_user, "CREATE_PATIENT", "patient", pid, f"Registered patient {pid}")
-    db.commit()
-    db.refresh(patient)
-    return _serialize_patient(patient, db)
-
-
-@router.put("/{patient_id}")
-def update_patient(
-    patient_id: str,
-    payload: PatientWriteIn,
+    payload: PatientRegisterIn,
     current_user: UserDB = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    assert_patient_access(current_user, patient_id)
-    patient = db.query(PatientDB).filter(PatientDB.id == patient_id).first()
-    if not patient:
-        raise HTTPException(status_code=404, detail=f"Patient {patient_id} not found")
+    # Enforce 1 User = 1 Permanent Patient ID:
+    # If an authenticated patient already has a profile, never create a duplicate row or new ID.
+    if current_user.role == "patient":
+        existing_own = get_patient_by_user(db, current_user.id)
+        if existing_own:
+            _apply_patient_updates(existing_own, payload)
+            db.commit()
+            db.refresh(existing_own)
+            record_audit(
+                db,
+                action="duplicate_patient_registration_prevented",
+                resource_type="patient",
+                resource_id=existing_own.id,
+                user=current_user,
+                status_code=200,
+                details="Returned existing permanent patient profile instead of creating duplicate.",
+            )
+            data = serialize_patient(existing_own, db)
+            data["duplicate_prevented"] = True
+            return data
 
-    norm = _normalize_payload(payload)
-    dq = validate_patient_measurements(norm)
-    if not dq["valid"]:
-        raise HTTPException(status_code=422, detail="; ".join(dq["errors"]))
+        pid = generate_next_patient_id(db)
+        patient = PatientDB(
+            id=pid,
+            user_id=current_user.id,
+            name=(payload.name or current_user.full_name).strip(),
+            age=payload.age or 30,
+            gender=payload.gender or "Other",
+        )
+        _apply_patient_updates(patient, payload)
+        db.add(patient)
+        db.commit()
+        db.refresh(patient)
+        record_audit(db, action="patient_registered", resource_type="patient", resource_id=patient.id, user=current_user, status_code=201)
+        return serialize_patient(patient, db)
 
-    for k, v in norm.items():
-        setattr(patient, k, v)
-    patient.data_completeness = dq["completeness_score"]
-    patient.quality_warnings = json.dumps(dq["warnings"])
-    patient.updated_at = datetime.now(timezone.utc)
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Doctors cannot create patient self-registration records.",
+        )
 
-    log_audit(db, current_user, "UPDATE_PATIENT", "patient", patient_id, f"Updated patient {patient_id}")
+    # Admin-only managed patient creation
+    pid = payload.id or payload.patientId or generate_next_patient_id(db)
+    if db.query(PatientDB).filter(PatientDB.id == pid).first():
+        raise HTTPException(status_code=409, detail=f"Patient ID {pid} already exists")
+    if not payload.name or not payload.age or not payload.gender:
+        raise HTTPException(status_code=422, detail="name, age, and gender are required.")
+
+    patient = PatientDB(
+        id=pid,
+        user_id=None,
+        name=payload.name.strip(),
+        age=payload.age,
+        gender=payload.gender,
+    )
+    _apply_patient_updates(patient, payload)
+    db.add(patient)
     db.commit()
     db.refresh(patient)
-    return _serialize_patient(patient, db)
-
-
-@router.delete("/{patient_id}")
-def delete_patient(
-    patient_id: str,
-    current_user: UserDB = Depends(require_role("Admin")),
-    db: Session = Depends(get_db),
-):
-    patient = db.query(PatientDB).filter(PatientDB.id == patient_id).first()
-    if not patient:
-        raise HTTPException(status_code=404, detail=f"Patient {patient_id} not found")
-
-    # Explicit cleanup for legacy SQLite tables created before FK cascade
-    db.query(FollowUpDB).filter(FollowUpDB.patient_id == patient_id).delete()
-    db.query(AlertDB).filter(AlertDB.patient_id == patient_id).delete()
-    db.query(PredictionDB).filter(PredictionDB.patient_id == patient_id).delete()
-    db.delete(patient)
-    log_audit(db, current_user, "DELETE_PATIENT", "patient", patient_id, f"Deleted patient {patient_id}")
-    db.commit()
-    return {"status": "deleted", "patient_id": patient_id}
+    record_audit(db, action="admin_patient_registered", resource_type="patient", resource_id=patient.id, user=current_user, status_code=201)
+    return serialize_patient(patient, db)

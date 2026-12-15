@@ -1,0 +1,436 @@
+{
+  "generated_at": "2026-12-14T16:25:10.199871+00:00",
+  "diabetes": {
+    "model_name": "Random Forest (Balanced, Depth=6)",
+    "model_version": "diabetes-rf-pima-v1.0",
+    "dataset": "PIMA Indians Diabetes Dataset (768 records, NIDDK/UCI public benchmark)",
+    "train_samples": 614,
+    "test_samples": 154,
+    "decision_threshold": 0.45,
+    "feature_order": [
+      "Pregnancies",
+      "Glucose",
+      "Blood Pressure",
+      "Skin Thickness",
+      "Insulin",
+      "BMI",
+      "Diabetes Pedigree",
+      "Age"
+    ],
+    "name": "Random Forest (Balanced, Depth=6)",
+    "threshold": 0.45,
+    "accuracy": 72.7,
+    "sensitivity": 79.6,
+    "specificity": 69.0,
+    "precision": 58.1,
+    "f1": 67.2,
+    "roc_auc": 81.7,
+    "brier_score": 0.1682,
+    "confusion_matrix": {
+      "tp": 43,
+      "fp": 31,
+      "tn": 69,
+      "fn": 11
+    },
+    "roc_curve": [
+      {
+        "fpr": 0.0,
+        "tpr": 0.0
+      },
+      {
+        "fpr": 0.0,
+        "tpr": 0.074
+      },
+      {
+        "fpr": 0.01,
+        "tpr": 0.148
+      },
+      {
+        "fpr": 0.03,
+        "tpr": 0.259
+      },
+      {
+        "fpr": 0.04,
+        "tpr": 0.333
+      },
+      {
+        "fpr": 0.09,
+        "tpr": 0.407
+      },
+      {
+        "fpr": 0.1,
+        "tpr": 0.444
+      },
+      {
+        "fpr": 0.12,
+        "tpr": 0.481
+      },
+      {
+        "fpr": 0.14,
+        "tpr": 0.5
+      },
+      {
+        "fpr": 0.15,
+        "tpr": 0.537
+      },
+      {
+        "fpr": 0.17,
+        "tpr": 0.574
+      },
+      {
+        "fpr": 0.18,
+        "tpr": 0.63
+      },
+      {
+        "fpr": 0.19,
+        "tpr": 0.685
+      },
+      {
+        "fpr": 0.2,
+        "tpr": 0.704
+      },
+      {
+        "fpr": 0.26,
+        "tpr": 0.722
+      },
+      {
+        "fpr": 0.28,
+        "tpr": 0.741
+      },
+      {
+        "fpr": 0.31,
+        "tpr": 0.796
+      },
+      {
+        "fpr": 0.32,
+        "tpr": 0.815
+      },
+      {
+        "fpr": 0.33,
+        "tpr": 0.852
+      },
+      {
+        "fpr": 0.34,
+        "tpr": 0.87
+      },
+      {
+        "fpr": 0.38,
+        "tpr": 0.889
+      },
+      {
+        "fpr": 0.44,
+        "tpr": 0.907
+      },
+      {
+        "fpr": 0.49,
+        "tpr": 0.926
+      },
+      {
+        "fpr": 0.5,
+        "tpr": 0.944
+      },
+      {
+        "fpr": 0.55,
+        "tpr": 0.963
+      },
+      {
+        "fpr": 0.67,
+        "tpr": 0.981
+      },
+      {
+        "fpr": 0.78,
+        "tpr": 1.0
+      },
+      {
+        "fpr": 1.0,
+        "tpr": 1.0
+      }
+    ],
+    "global_shap": [
+      {
+        "feature": "Glucose",
+        "mean_abs_shap": 0.1392
+      },
+      {
+        "feature": "BMI",
+        "mean_abs_shap": 0.0797
+      },
+      {
+        "feature": "Age",
+        "mean_abs_shap": 0.0616
+      },
+      {
+        "feature": "Insulin",
+        "mean_abs_shap": 0.038
+      },
+      {
+        "feature": "Diabetes Pedigree",
+        "mean_abs_shap": 0.0378
+      },
+      {
+        "feature": "Pregnancies",
+        "mean_abs_shap": 0.024
+      },
+      {
+        "feature": "Skin Thickness",
+        "mean_abs_shap": 0.0196
+      },
+      {
+        "feature": "Blood Pressure",
+        "mean_abs_shap": 0.0127
+      }
+    ],
+    "comparison": [
+      {
+        "name": "Logistic Regression (Balanced)",
+        "accuracy": 73.4,
+        "sensitivity": 70.4,
+        "specificity": 75.0,
+        "precision": 60.3,
+        "f1": 65.0,
+        "roc_auc": 81.3
+      },
+      {
+        "name": "Random Forest (Balanced, Depth=6)",
+        "accuracy": 72.7,
+        "sensitivity": 79.6,
+        "specificity": 69.0,
+        "precision": 58.1,
+        "f1": 67.2,
+        "roc_auc": 81.7
+      },
+      {
+        "name": "Gradient Boosting",
+        "accuracy": 75.3,
+        "sensitivity": 68.5,
+        "specificity": 79.0,
+        "precision": 63.8,
+        "f1": 66.1,
+        "roc_auc": 82.2
+      }
+    ],
+    "note": "Evaluated on strictly held-out 20% test split (154 records) from PIMA Indians Diabetes public dataset using leak-free median imputation and standard scaling. Not clinically validated."
+  },
+  "cardiovascular": {
+    "model_name": "Gradient Boosting",
+    "model_version": "cv-gb-cardio-v1.0",
+    "dataset": "Public Cardiovascular Disease Dataset (68613 cleaned of 70000 records)",
+    "train_samples": 54890,
+    "test_samples": 13723,
+    "decision_threshold": 0.46,
+    "feature_order": [
+      "Age",
+      "Gender",
+      "Height",
+      "Weight",
+      "Systolic BP",
+      "Diastolic BP",
+      "Cholesterol",
+      "Glucose",
+      "Smoking",
+      "Alcohol",
+      "Physical Activity"
+    ],
+    "name": "Gradient Boosting",
+    "threshold": 0.46,
+    "accuracy": 73.3,
+    "sensitivity": 72.4,
+    "specificity": 74.2,
+    "precision": 73.4,
+    "f1": 72.9,
+    "roc_auc": 80.1,
+    "brier_score": 0.1809,
+    "confusion_matrix": {
+      "tp": 4916,
+      "fp": 1786,
+      "tn": 5148,
+      "fn": 1873
+    },
+    "roc_curve": [
+      {
+        "fpr": 0.0,
+        "tpr": 0.0
+      },
+      {
+        "fpr": 0.015,
+        "tpr": 0.089
+      },
+      {
+        "fpr": 0.028,
+        "tpr": 0.181
+      },
+      {
+        "fpr": 0.042,
+        "tpr": 0.252
+      },
+      {
+        "fpr": 0.056,
+        "tpr": 0.333
+      },
+      {
+        "fpr": 0.074,
+        "tpr": 0.404
+      },
+      {
+        "fpr": 0.09,
+        "tpr": 0.463
+      },
+      {
+        "fpr": 0.11,
+        "tpr": 0.525
+      },
+      {
+        "fpr": 0.131,
+        "tpr": 0.567
+      },
+      {
+        "fpr": 0.154,
+        "tpr": 0.605
+      },
+      {
+        "fpr": 0.18,
+        "tpr": 0.641
+      },
+      {
+        "fpr": 0.207,
+        "tpr": 0.677
+      },
+      {
+        "fpr": 0.238,
+        "tpr": 0.709
+      },
+      {
+        "fpr": 0.272,
+        "tpr": 0.739
+      },
+      {
+        "fpr": 0.312,
+        "tpr": 0.773
+      },
+      {
+        "fpr": 0.357,
+        "tpr": 0.801
+      },
+      {
+        "fpr": 0.414,
+        "tpr": 0.836
+      },
+      {
+        "fpr": 0.465,
+        "tpr": 0.859
+      },
+      {
+        "fpr": 0.526,
+        "tpr": 0.884
+      },
+      {
+        "fpr": 0.576,
+        "tpr": 0.905
+      },
+      {
+        "fpr": 0.626,
+        "tpr": 0.925
+      },
+      {
+        "fpr": 0.703,
+        "tpr": 0.947
+      },
+      {
+        "fpr": 0.766,
+        "tpr": 0.963
+      },
+      {
+        "fpr": 0.817,
+        "tpr": 0.98
+      },
+      {
+        "fpr": 0.899,
+        "tpr": 0.992
+      },
+      {
+        "fpr": 0.993,
+        "tpr": 1.0
+      },
+      {
+        "fpr": 1.0,
+        "tpr": 1.0
+      }
+    ],
+    "global_shap": [
+      {
+        "feature": "Systolic BP",
+        "mean_abs_shap": 0.8243
+      },
+      {
+        "feature": "Age",
+        "mean_abs_shap": 0.2591
+      },
+      {
+        "feature": "Cholesterol",
+        "mean_abs_shap": 0.226
+      },
+      {
+        "feature": "Weight",
+        "mean_abs_shap": 0.1047
+      },
+      {
+        "feature": "Diastolic BP",
+        "mean_abs_shap": 0.0897
+      },
+      {
+        "feature": "Physical Activity",
+        "mean_abs_shap": 0.0575
+      },
+      {
+        "feature": "Glucose",
+        "mean_abs_shap": 0.0369
+      },
+      {
+        "feature": "Smoking",
+        "mean_abs_shap": 0.0239
+      },
+      {
+        "feature": "Alcohol",
+        "mean_abs_shap": 0.0162
+      },
+      {
+        "feature": "Gender",
+        "mean_abs_shap": 0.0134
+      },
+      {
+        "feature": "Height",
+        "mean_abs_shap": 0.0119
+      }
+    ],
+    "comparison": [
+      {
+        "name": "Logistic Regression",
+        "accuracy": 73.1,
+        "sensitivity": 69.2,
+        "specificity": 76.9,
+        "precision": 74.6,
+        "f1": 71.8,
+        "roc_auc": 78.9
+      },
+      {
+        "name": "Random Forest (Depth=10)",
+        "accuracy": 73.4,
+        "sensitivity": 72.8,
+        "specificity": 73.9,
+        "precision": 73.2,
+        "f1": 73.0,
+        "roc_auc": 80.0
+      },
+      {
+        "name": "Gradient Boosting",
+        "accuracy": 73.3,
+        "sensitivity": 72.4,
+        "specificity": 74.2,
+        "precision": 73.4,
+        "f1": 72.9,
+        "roc_auc": 80.1
+      }
+    ],
+    "note": "Evaluated on strictly held-out 20% test split (13723 records) from public Cardiovascular Disease dataset (gender: 1=Female, 2=Male; age in years). Not clinically validated."
+  }
+}

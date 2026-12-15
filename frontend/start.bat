@@ -3,15 +3,15 @@ echo ============================================
 echo   MediPredict AI - Starting Frontend Server
 echo ============================================
 cd /d "%~dp0"
-if exist "C:\Program Files\nodejs\npm.cmd" (
-    set "PATH=C:\Program Files\nodejs;%PATH%"
+if exist "C:\Users\VICTUS\Downloads\node-portable\npm.cmd" (
+    set "PATH=C:\Users\VICTUS\Downloads\node-portable;%PATH%"
 )
 if not exist "node_modules" (
-    echo Installing npm dependencies...
-    call npm install
+    echo Installing frontend dependencies...
+    call npm install --legacy-peer-deps
 )
 echo.
-echo Starting Vite dev server at http://localhost:3000
+echo Starting Vite Frontend at http://localhost:3000
 echo.
 call npm run dev
 pause

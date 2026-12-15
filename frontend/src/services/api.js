@@ -1,15 +1,13 @@
 /**
- * MediPredict AI — Centralized API Service
- * Connects to the live FastAPI backend at /api (local Vite proxy) or VITE_API_URL in production.
- * Never swallows errors or returns fabricated fallback data.
+ * MediPredict AI - Centralized API Service (v1)
+ * Attaches JWT bearer token automatically when signed in.
  */
 import axios from 'axios'
 import { getApiBaseUrl, getHealthUrl, isApiConfigured } from '../utils/apiConfig.js'
 
-const BASE_URL = getApiBaseUrl()
-export const TOKEN_STORAGE_KEY = 'medipredict_access_token'
-export const USER_STORAGE_KEY = 'medipredict_user'
+export const TOKEN_STORAGE_KEY = 'medipredict_token'
 
+const BASE_URL = getApiBaseUrl()
 const MISSING_PROD_API_MSG =
   'Backend API URL (VITE_API_URL) is not configured for this production build. Set VITE_API_URL in Vercel and redeploy.'
 
@@ -21,49 +19,28 @@ const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config) => {
   if (!isApiConfigured() || !BASE_URL) {
-    const err = new Error(MISSING_PROD_API_MSG)
-    err.status = 500
-    return Promise.reject(err)
+    return Promise.reject(new Error(MISSING_PROD_API_MSG))
   }
-  const token = typeof window !== 'undefined' ? localStorage.getItem(TOKEN_STORAGE_KEY) : null
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
+  try {
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY)
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+  } catch {
+    // Ignore storage unavailability
   }
   return config
 })
 
 apiClient.interceptors.response.use(
-  (res) => res,
-  (err) => {
-    if (err.response?.status === 401 && typeof window !== 'undefined') {
-      const isLoginReq = (err.config?.url || '').includes('/auth/login')
-      if (!isLoginReq) {
-        window.dispatchEvent(new CustomEvent('medipredict:unauthorized'))
-      }
-    }
-    const detail = err.response?.data?.detail
-    const msg =
-      (Array.isArray(detail) ? detail.map((d) => d.msg || JSON.stringify(d)).join('; ') : detail) ||
-      err.message ||
-      'Network error'
-    const wrapped = new Error(msg)
-    wrapped.status = err.response?.status
-    return Promise.reject(wrapped)
+  res => res,
+  err => {
+    const msg = err.response?.data?.detail || err.message || 'Network error'
+    return Promise.reject(new Error(msg))
   }
 )
 
-function triggerBlobDownload(blob, filename) {
-  const url = window.URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  window.URL.revokeObjectURL(url)
-}
-
-export const api = {
+export const realApi = {
   async checkHealth() {
     const healthUrl = getHealthUrl()
     if (!healthUrl) {
@@ -73,83 +50,51 @@ export const api = {
     return res.data
   },
 
-  // Auth & Admin
-  async registerPatientAccount(data) {
+  // ── Auth & Profile ──
+  async registerUser(data) {
     const res = await apiClient.post('/auth/register', data)
     return res.data
   },
-  async login(username, password) {
-    const res = await apiClient.post('/auth/login', { username, password })
+  async loginUser(data) {
+    const res = await apiClient.post('/auth/login', data)
     return res.data
   },
   async getMe() {
     const res = await apiClient.get('/auth/me')
     return res.data
   },
-  async updateLanguagePreference(preferred_language) {
-    const res = await apiClient.patch('/auth/me/preferences', { preferred_language })
+  async updateMe(data) {
+    const res = await apiClient.put('/auth/me', data)
     return res.data
   },
-  async logout() {
-    const res = await apiClient.post('/auth/logout')
-    return res.data
-  },
-  async getUsers() {
-    const res = await apiClient.get('/auth/users')
-    return res.data
-  },
-  async createUser(data) {
-    const res = await apiClient.post('/auth/users', data)
-    return res.data
-  },
-  async updateUser(id, data) {
-    const res = await apiClient.patch(`/auth/users/${id}`, data)
-    return res.data
-  },
-  async getAdminOverview() {
-    const res = await apiClient.get('/auth/admin/overview')
-    return res.data
-  },
-  async getAuditLogs(limit = 50) {
-    const res = await apiClient.get('/auth/audit-logs', { params: { limit } })
+  async updateLanguage(preferredLanguage) {
+    const res = await apiClient.patch('/auth/language', {
+      preferred_language: preferredLanguage,
+    })
     return res.data
   },
 
-  // Patients
-  async getMyProfile() {
-    const res = await apiClient.get('/patients/me')
-    return res.data
-  },
-  async updateMyProfile(data) {
-    const res = await apiClient.put('/patients/me', data)
-    return res.data
-  },
-  async getPatients(params = {}) {
-    const res = await apiClient.get('/patients', { params })
-    return res.data
-  },
-  async getPatient(id) {
-    const res = await apiClient.get(`/patients/${encodeURIComponent(id)}`)
-    return res.data
-  },
-  async validatePatient(data) {
-    const res = await apiClient.post('/patients/validate', data)
-    return res.data
-  },
+  // ── Patients & History ──
   async registerPatient(data) {
     const res = await apiClient.post('/patients', data)
     return res.data
   },
-  async updatePatient(id, data) {
-    const res = await apiClient.put(`/patients/${encodeURIComponent(id)}`, data)
+  async getPatients() {
+    const res = await apiClient.get('/patients')
     return res.data
   },
-  async deletePatient(id) {
-    const res = await apiClient.delete(`/patients/${encodeURIComponent(id)}`)
+  async getHistory(patientId = null) {
+    const res = await apiClient.get('/history', {
+      params: patientId ? { patient_id: patientId } : undefined,
+    })
+    return res.data
+  },
+  async addHealthRecord(data) {
+    const res = await apiClient.post('/history/records', data)
     return res.data
   },
 
-  // Predictions & Explainability
+  // ── Predictions & Analytics ──
   async predictDiabetes(data) {
     const res = await apiClient.post('/predict/diabetes', data)
     return res.data
@@ -158,113 +103,187 @@ export const api = {
     const res = await apiClient.post('/predict/cardiovascular', data)
     return res.data
   },
-  async getPredictionHistory(params = {}) {
-    const res = await apiClient.get('/predict/history', { params })
-    return res.data
-  },
-  async getExplainability(patientId) {
-    const res = await apiClient.get(`/predict/explain/${encodeURIComponent(patientId)}`)
-    return res.data
-  },
-
-  // Analytics & Model Performance
-  async getAnalytics(params = {}) {
-    const res = await apiClient.get('/analytics', { params })
+  async getAnalytics() {
+    const res = await apiClient.get('/analytics')
     return res.data
   },
   async getModelPerformance() {
     const res = await apiClient.get('/model-performance')
     return res.data
   },
-
-  // Reports & PDF
   async getReport(id) {
-    const res = await apiClient.get(`/reports/${encodeURIComponent(id)}`)
+    const res = await apiClient.get(`/reports/${id}`)
     return res.data
   },
-  async downloadReportPdf(id, filename) {
-    const res = await apiClient.get(`/reports/${encodeURIComponent(id)}/pdf`, {
-      responseType: 'blob',
-    })
-    triggerBlobDownload(new Blob([res.data], { type: 'application/pdf' }), filename || `Report-${id}.pdf`)
-  },
-
-  // Alerts & Follow-ups
-  async getAlerts(params = {}) {
-    const res = await apiClient.get('/alerts', { params })
+  async getAlerts() {
+    const res = await apiClient.get('/alerts')
     return res.data
   },
   async markAlertRead(id) {
     const res = await apiClient.patch(`/alerts/${id}/read`)
     return res.data
   },
-  async markAllAlertsRead() {
-    const res = await apiClient.patch('/alerts/read-all')
+  // Patient 1:1 Profile
+  async getMyPatientProfile() {
+    const res = await apiClient.get('/patients/me')
     return res.data
   },
-  async getCriticalParameters() {
-    const res = await apiClient.get('/alerts/critical-parameters')
+  async updateMyPatientProfile(data) {
+    const res = await apiClient.put('/patients/me', data)
     return res.data
   },
-  async getFollowUps(patientId) {
-    const res = await apiClient.get('/alerts/follow-ups', {
+  // Doctor Portal
+  async getDoctorDashboard() {
+    const res = await apiClient.get('/doctor/dashboard')
+    return res.data
+  },
+  async getDoctorPatients() {
+    const res = await apiClient.get('/doctor/patients')
+    return res.data
+  },
+  async getDoctorPatientDetail(patientId) {
+    const res = await apiClient.get(`/doctor/patients/${patientId}`)
+    return res.data
+  },
+  async getDoctorProfile() {
+    const res = await apiClient.get('/doctor/profile')
+    return res.data
+  },
+  async updateDoctorProfile(data) {
+    const res = await apiClient.put('/doctor/profile', data)
+    return res.data
+  },
+  async getDoctorAvailability() {
+    const res = await apiClient.get('/doctor/availability')
+    return res.data
+  },
+  async createDoctorSlot(data) {
+    const res = await apiClient.post('/doctor/availability', data)
+    return res.data
+  },
+  async deleteDoctorSlot(slotId) {
+    const res = await apiClient.delete(`/doctor/availability/${slotId}`)
+    return res.data
+  },
+  async getDoctorAppointments() {
+    const res = await apiClient.get('/doctor/appointments')
+    return res.data
+  },
+  async updateDoctorAppointmentStatus(id, status) {
+    const res = await apiClient.patch(`/doctor/appointments/${id}/status`, { status })
+    return res.data
+  },
+  // Appointments & Portal Doctors
+  async getPortalDoctors(params = {}) {
+    const res = await apiClient.get('/appointments/doctors', { params })
+    return res.data
+  },
+  async getPortalDoctorSlots(doctorId) {
+    const res = await apiClient.get(`/appointments/doctors/${doctorId}/slots`)
+    return res.data
+  },
+  async getAppointments() {
+    const res = await apiClient.get('/appointments')
+    return res.data
+  },
+  async bookAppointment(data) {
+    const res = await apiClient.post('/appointments', data)
+    return res.data
+  },
+  async cancelAppointment(id) {
+    const res = await apiClient.patch(`/appointments/${id}/cancel`)
+    return res.data
+  },
+  async rescheduleAppointment(id, newAvailabilityId) {
+    const res = await apiClient.patch(`/appointments/${id}/reschedule`, {
+      new_availability_id: newAvailabilityId,
+    })
+    return res.data
+  },
+  // Admin Portal
+  async getAdminOverview() {
+    const res = await apiClient.get('/admin/overview')
+    return res.data
+  },
+  async getAdminUsers() {
+    const res = await apiClient.get('/admin/users')
+    return res.data
+  },
+  async getAdminDoctors() {
+    const res = await apiClient.get('/admin/doctors')
+    return res.data
+  },
+  async verifyDoctor(doctorId, credentialVerified) {
+    const res = await apiClient.patch(`/admin/doctors/${doctorId}/verify`, {
+      credential_verified: credentialVerified,
+    })
+    return res.data
+  },
+  async updateUserStatus(userId, isActive) {
+    const res = await apiClient.patch(`/admin/users/${userId}/status`, {
+      is_active: isActive,
+    })
+    return res.data
+  },
+  // Unified Dual Assessment & Explainable AI (SHAP)
+  async predictDual(data) {
+    const res = await apiClient.post('/predict/dual', data)
+    return res.data
+  },
+  async getExplainableInsights(patientId = null) {
+    const res = await apiClient.get('/predict/explainable', {
       params: patientId ? { patient_id: patientId } : {},
     })
     return res.data
   },
-  async createFollowUp(data) {
-    const res = await apiClient.post('/alerts/follow-ups', data)
+  // Smart Medical Report Scanner (OCR)
+  async uploadMedicalReport(file, consentGranted = true, patientId = null) {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('consent_granted', String(consentGranted))
+    if (patientId) form.append('patient_id', patientId)
+    const res = await apiClient.post('/reports-scanner/upload', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000,
+    })
     return res.data
   },
-  async updateFollowUp(id, data) {
-    const res = await apiClient.patch(`/alerts/follow-ups/${id}`, data)
+  async listMedicalReports(patientId = null) {
+    const res = await apiClient.get('/reports-scanner', {
+      params: patientId ? { patient_id: patientId } : {},
+    })
     return res.data
   },
-
-  // Personal Health Tracker & In-App Reminders
-  async getMeasurements(params = {}) {
-    const res = await apiClient.get('/health-tracker/measurements', { params })
+  async getMedicalReportDetail(reportId) {
+    const res = await apiClient.get(`/reports-scanner/${reportId}`)
     return res.data
   },
-  async createMeasurement(data) {
-    const res = await apiClient.post('/health-tracker/measurements', data)
+  async confirmMedicalReport(reportId, items) {
+    const res = await apiClient.put(`/reports-scanner/${reportId}/confirm`, { items })
     return res.data
   },
-  async updateMeasurement(id, data) {
-    const res = await apiClient.put(`/health-tracker/measurements/${id}`, data)
+  // What-If Future Scenario Simulator
+  async simulateWhatIf(data) {
+    const res = await apiClient.post('/forecast/simulate', data)
     return res.data
   },
-  async deleteMeasurement(id) {
-    const res = await apiClient.delete(`/health-tracker/measurements/${id}`)
+  async getForecastHistory(patientId = null) {
+    const res = await apiClient.get('/forecast/history', {
+      params: patientId ? { patient_id: patientId } : {},
+    })
     return res.data
   },
-  async getReminders(params = {}) {
-    const res = await apiClient.get('/health-tracker/reminders', { params })
+  // PDF Download
+  async downloadReportPdf(patientId) {
+    const res = await apiClient.get(`/reports/${patientId}/pdf`, {
+      responseType: 'blob',
+    })
     return res.data
-  },
-  async createReminder(data) {
-    const res = await apiClient.post('/health-tracker/reminders', data)
-    return res.data
-  },
-  async updateReminder(id, data) {
-    const res = await apiClient.put(`/health-tracker/reminders/${id}`, data)
-    return res.data
-  },
-  async deleteReminder(id) {
-    const res = await apiClient.delete(`/health-tracker/reminders/${id}`)
-    return res.data
-  },
-
-  // Exports
-  async exportPatientsCsv() {
-    const res = await apiClient.get('/exports/patients.csv', { responseType: 'blob' })
-    triggerBlobDownload(new Blob([res.data], { type: 'text/csv' }), 'medipredict_patients.csv')
-  },
-  async exportPredictionsCsv() {
-    const res = await apiClient.get('/exports/predictions.csv', { responseType: 'blob' })
-    triggerBlobDownload(new Blob([res.data], { type: 'text/csv' }), 'medipredict_predictions.csv')
   },
 }
 
-export { apiClient }
+const DEMO_MODE = false
+
+export const api = realApi
+export { DEMO_MODE, apiClient }
 export default api
