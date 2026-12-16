@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react'
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
 import api, { TOKEN_STORAGE_KEY } from '../services/api'
 
 const AppContext = createContext(null)
@@ -33,6 +33,7 @@ export const AppProvider = ({ children }) => {
   const [doctorSearchIntent, setDoctorSearchIntent] = useState(null)
   const [patientLocation, setPatientLocation] = useState(null)
   const [alerts, setAlerts] = useState([])
+  const skipNextEffectRefreshRef = useRef(false)
 
   const saveSession = useCallback((newToken, userObj) => {
     try {
@@ -56,12 +57,10 @@ export const AppProvider = ({ children }) => {
 
   const refreshBackendData = useCallback(async (activeToken = token) => {
     try {
-      await api.checkHealth()
-      setBackendConnected(true)
-
       if (activeToken) {
         try {
           const me = await api.getMe()
+          setBackendConnected(true)
           const alertsPromise = api.getAlerts().catch(() => [])
 
           let remotePatients = []
@@ -81,13 +80,20 @@ export const AppProvider = ({ children }) => {
           setUser(me)
           setPatients(Array.isArray(remotePatients) ? remotePatients : [])
           setAlerts(Array.isArray(remoteAlerts) ? remoteAlerts : [])
-        } catch {
-          // Token expired or invalid
-          saveSession(null, null)
-          setPatients([])
-          setAlerts([])
+        } catch (err) {
+          if (err?.status === 401 || err?.status === 403) {
+            // Token expired or invalid
+            saveSession(null, null)
+            setPatients([])
+            setAlerts([])
+          } else {
+            // Preserve token on transient network/cold-start failure
+            setBackendConnected(false)
+          }
         }
       } else {
+        await api.checkHealth()
+        setBackendConnected(true)
         setUser(null)
         setPatients([])
         setAlerts([])
@@ -100,11 +106,16 @@ export const AppProvider = ({ children }) => {
   }, [token, saveSession])
 
   useEffect(() => {
+    if (skipNextEffectRefreshRef.current) {
+      skipNextEffectRefreshRef.current = false
+      return
+    }
     refreshBackendData()
   }, [refreshBackendData])
 
   const login = useCallback(async ({ email, password, expected_role }) => {
     const res = await api.loginUser({ email, password, ...(expected_role ? { expected_role } : {}) })
+    skipNextEffectRefreshRef.current = true
     saveSession(res.access_token, res.user)
     await refreshBackendData(res.access_token)
     return res.user
@@ -112,6 +123,7 @@ export const AppProvider = ({ children }) => {
 
   const register = useCallback(async (payload) => {
     const res = await api.registerUser(payload)
+    skipNextEffectRefreshRef.current = true
     saveSession(res.access_token, res.user)
     await refreshBackendData(res.access_token)
     return res.user

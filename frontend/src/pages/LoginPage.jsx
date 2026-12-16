@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Stethoscope, User, Mail, Lock, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react'
 import { useApp, getHomeRouteForRole } from '../context/AppContext'
@@ -11,14 +11,24 @@ export default function LoginPage() {
   const location = useLocation()
   const redirectFrom = location.state?.from
   const { login } = useApp()
-  const { t } = useLanguage()
+  const { t, isHindi } = useLanguage()
 
   const [loginRole, setLoginRole] = useState('patient')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [loading, setLoading] = useState(false)
+  const [slowWakeNotice, setSlowWakeNotice] = useState(false)
   const [error, setError] = useState(null)
+
+  useEffect(() => {
+    if (!loading) {
+      setSlowWakeNotice(false)
+      return undefined
+    }
+    const timer = setTimeout(() => setSlowWakeNotice(true), 3000)
+    return () => clearTimeout(timer)
+  }, [loading])
 
   const handleRoleSwitch = (roleId) => {
     setLoginRole(roleId)
@@ -168,6 +178,14 @@ export default function LoginPage() {
                 : t('auth.signInPatient')}
             {!loading && <ArrowRight className="w-4 h-4" />}
           </button>
+
+          {slowWakeNotice && (
+            <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+              {isHindi
+                ? 'क्लिनिकल सर्वर शुरू हो रहा है (निष्क्रियता के बाद पहली बार ~45–60 सेकंड लग सकते हैं)...'
+                : 'Waking up clinical server (first request after idle can take ~45–60s)...'}
+            </div>
+          )}
 
           <div className="rounded-xl bg-blue-50/70 border border-blue-100 p-3 flex items-start gap-2 text-xs text-slate-600">
             <ShieldCheck className="w-4 h-4 text-teal-600 flex-shrink-0 mt-0.5" />

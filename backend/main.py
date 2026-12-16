@@ -7,6 +7,7 @@ MediPredict AI — FastAPI Backend (Versioned /api/v1 + /api compatible)
 from contextlib import asynccontextmanager
 import logging
 import os
+import threading
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
@@ -29,9 +30,11 @@ logger = logging.getLogger("medipredict.api")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Startup: initialise DB tables."""
+    """Startup: initialise DB tables and warm SHAP explainers in background."""
     init_db()
     seed_admin_from_env()
+    from app.services.ml_service import ml_service
+    threading.Thread(target=ml_service.warm_shap, daemon=True).start()
     logger.info("MediPredict AI Backend started.")
     yield
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { User, Mail, Lock, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react'
 import { useApp, getHomeRouteForRole } from '../context/AppContext'
@@ -28,7 +28,17 @@ export default function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [touched, setTouched] = useState({})
   const [loading, setLoading] = useState(false)
+  const [slowWakeNotice, setSlowWakeNotice] = useState(false)
   const [error, setError] = useState(null)
+
+  useEffect(() => {
+    if (!loading) {
+      setSlowWakeNotice(false)
+      return undefined
+    }
+    const timer = setTimeout(() => setSlowWakeNotice(true), 3000)
+    return () => clearTimeout(timer)
+  }, [loading])
 
   const validateField = (name, value, role = form.role) => {
     const val = typeof value === 'string' ? value.trim() : value
@@ -319,6 +329,14 @@ export default function RegisterPage() {
             {loading ? t('auth.creatingAccount') : t('auth.createAccountTitle')}
             {!loading && <ArrowRight className="w-4 h-4" />}
           </button>
+
+          {slowWakeNotice && (
+            <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+              {isHindi
+                ? 'क्लिनिकल सर्वर शुरू हो रहा है (निष्क्रियता के बाद पहली बार ~45–60 सेकंड लग सकते हैं)...'
+                : 'Waking up clinical server (first request after idle can take ~45–60s)...'}
+            </div>
+          )}
 
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
             <span className="text-slate-500">

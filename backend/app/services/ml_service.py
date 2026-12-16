@@ -12,6 +12,7 @@ Flow:
 from datetime import datetime, timezone
 import json
 import os
+import threading
 from typing import Any, Dict, List, Optional
 
 import joblib
@@ -40,6 +41,7 @@ class MLService:
         self.cv_scaler = None
         self.shap_explainer_diab = None
         self.shap_explainer_cv = None
+        self._shap_lock = threading.Lock()
         self.metrics_cache: Optional[dict] = None
         self._load_models()
 
@@ -58,22 +60,42 @@ class MLService:
         except FileNotFoundError:
             print("[ML] cv_model.pkl not found — using rule-based fallback.")
 
-        try:
-            import shap
-
-            if self.diabetes_model is not None:
-                self.shap_explainer_diab = shap.TreeExplainer(self.diabetes_model)
-            if self.cv_model is not None:
-                self.shap_explainer_cv = shap.TreeExplainer(self.cv_model)
-        except Exception as e:
-            print(f"[ML] SHAP init warning: {e}")
-
         if os.path.exists(METRICS_PATH):
             try:
                 with open(METRICS_PATH, "r", encoding="utf-8") as f:
                     self.metrics_cache = json.load(f)
             except Exception as e:
                 print(f"[ML] Failed to load model_metrics.json: {e}")
+
+    def _ensure_shap_explainer(self, kind: str):
+        """Lazily initialize SHAP TreeExplainer so server startup never blocks on cold boot."""
+        if kind == "diabetes":
+            if self.shap_explainer_diab is not None or self.diabetes_model is None:
+                return self.shap_explainer_diab
+            with self._shap_lock:
+                if self.shap_explainer_diab is None and self.diabetes_model is not None:
+                    try:
+                        import shap
+                        self.shap_explainer_diab = shap.TreeExplainer(self.diabetes_model)
+                    except Exception as e:
+                        print(f"[ML] SHAP diabetes init warning: {e}")
+                return self.shap_explainer_diab
+
+        if self.shap_explainer_cv is not None or self.cv_model is None:
+            return self.shap_explainer_cv
+        with self._shap_lock:
+            if self.shap_explainer_cv is None and self.cv_model is not None:
+                try:
+                    import shap
+                    self.shap_explainer_cv = shap.TreeExplainer(self.cv_model)
+                except Exception as e:
+                    print(f"[ML] SHAP cardiovascular init warning: {e}")
+            return self.shap_explainer_cv
+
+    def warm_shap(self):
+        """Warm SHAP explainers in a background thread after HTTP port binds."""
+        self._ensure_shap_explainer("diabetes")
+        self._ensure_shap_explainer("cv")
 
     def get_metrics(self) -> Optional[dict]:
         if self.metrics_cache is None and os.path.exists(METRICS_PATH):
@@ -131,9 +153,10 @@ class MLService:
 
         shap_values = None
         base_val = None
-        if self.shap_explainer_diab is not None:
+        explainer = self._ensure_shap_explainer("diabetes")
+        if explainer is not None:
             try:
-                shap_values, base_val = self._extract_shap_row(self.shap_explainer_diab, scaled)
+                shap_values, base_val = self._extract_shap_row(explainer, scaled)
             except Exception:
                 shap_values = None
 
@@ -310,9 +333,10 @@ class MLService:
 
         shap_values = None
         base_val = None
-        if self.shap_explainer_cv is not None:
+        explainer = self._ensure_shap_explainer("cv")
+        if explainer is not None:
             try:
-                shap_values, base_val = self._extract_shap_row(self.shap_explainer_cv, scaled)
+                shap_values, base_val = self._extract_shap_row(explainer, scaled)
             except Exception:
                 shap_values = None
 

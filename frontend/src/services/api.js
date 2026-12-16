@@ -13,7 +13,7 @@ const MISSING_PROD_API_MSG =
 
 const apiClient = axios.create({
   baseURL: BASE_URL,
-  timeout: 30000,
+  timeout: 90000,
   headers: { 'Content-Type': 'application/json' },
 })
 
@@ -35,8 +35,16 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   res => res,
   err => {
-    const msg = err.response?.data?.detail || err.message || 'Network error'
-    return Promise.reject(new Error(msg))
+    const status = err.response?.status
+    const isTimeoutOrNet = !err.response || err.code === 'ECONNABORTED'
+    const rawMsg = err.response?.data?.detail || err.message || 'Network error'
+    const msg = isTimeoutOrNet
+      ? 'Server is waking up or temporarily unreachable. Please wait a moment and try again.'
+      : rawMsg
+    const wrapped = new Error(msg)
+    wrapped.status = status
+    wrapped.isNetworkError = isTimeoutOrNet
+    return Promise.reject(wrapped)
   }
 )
 
@@ -46,8 +54,17 @@ export const realApi = {
     if (!healthUrl) {
       throw new Error(MISSING_PROD_API_MSG)
     }
-    const res = await axios.get(healthUrl, { timeout: 25000 })
-    return res.data
+    try {
+      const res = await axios.get(healthUrl, { timeout: 90000 })
+      return res.data
+    } catch (err) {
+      if (!err.response) {
+        await new Promise((r) => setTimeout(r, 2000))
+        const retry = await axios.get(healthUrl, { timeout: 90000 })
+        return retry.data
+      }
+      throw err
+    }
   },
 
   // ── Auth & Profile ──
