@@ -33,6 +33,8 @@ async def lifespan(app: FastAPI):
     """Startup: initialise DB tables and warm SHAP explainers in background."""
     init_db()
     seed_admin_from_env()
+    from app.services.seed_service import ensure_clinical_directory_seeded
+    ensure_clinical_directory_seeded()
     from app.services.ml_service import ml_service
     threading.Thread(target=ml_service.warm_shap, daemon=True).start()
     logger.info("MediPredict AI Backend started.")

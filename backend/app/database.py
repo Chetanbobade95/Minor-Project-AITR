@@ -54,6 +54,9 @@ class UserDB(Base):
     hashed_password = Column(String(255), nullable=False)
     role               = Column(String(32), nullable=False, default="patient")  # patient | doctor | admin
     preferred_language = Column(String(8), nullable=False, default="en")
+    auth_provider      = Column(String(32), nullable=False, default="local")
+    google_sub         = Column(String(255), unique=True, nullable=True, index=True)
+    email_verified     = Column(Boolean, default=False, nullable=False)
     is_active          = Column(Boolean, default=True, nullable=False)
     created_at      = Column(DateTime, default=_utcnow, nullable=False)
 
@@ -328,6 +331,9 @@ def _safe_schema_migrations():
             ("email", "VARCHAR(255)"),
             ("hashed_password", "VARCHAR(255)"),
             ("preferred_language", "VARCHAR(8) DEFAULT 'en' NOT NULL"),
+            ("auth_provider", "VARCHAR(32) DEFAULT 'local' NOT NULL"),
+            ("google_sub", "VARCHAR(255)"),
+            ("email_verified", "BOOLEAN DEFAULT FALSE NOT NULL"),
             ("is_active", "BOOLEAN DEFAULT TRUE NOT NULL"),
             ("created_at", "TIMESTAMP WITH TIME ZONE"),
         ],
@@ -377,6 +383,9 @@ def _safe_schema_migrations():
             ("email", "VARCHAR"),
             ("hashed_password", "VARCHAR"),
             ("preferred_language", "VARCHAR DEFAULT 'en' NOT NULL"),
+            ("auth_provider", "VARCHAR DEFAULT 'local' NOT NULL"),
+            ("google_sub", "VARCHAR"),
+            ("email_verified", "BOOLEAN DEFAULT 0 NOT NULL"),
             ("is_active", "BOOLEAN DEFAULT 1 NOT NULL"),
             ("created_at", "DATETIME"),
         ],
@@ -456,6 +465,9 @@ def _safe_schema_migrations():
             conn.execute(text("UPDATE users SET role = LOWER(role) WHERE role IN ('Patient', 'Doctor', 'Admin')"))
             if not is_sqlite:
                 conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users(email)"))
+                conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_google_sub ON users(google_sub)"))
+            else:
+                conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_google_sub ON users(google_sub)"))
 
         if "audit_logs" in existing_tables and not is_sqlite:
             audit_cols = {c["name"] for c in inspector.get_columns("audit_logs")}

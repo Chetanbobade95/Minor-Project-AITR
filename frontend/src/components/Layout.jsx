@@ -1,10 +1,10 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation, Link } from 'react-router-dom'
 import {
   LayoutDashboard, Users, Activity, Heart, FileText,
   BarChart3, Gauge, Bell, Menu, X, ChevronRight,
   LogOut, MapPin, History, UserCog, LogIn, CalendarClock,
-  ShieldCheck, UserCheck, ClipboardList, Brain, FileScan, Sliders, Layers,
+  ShieldCheck, UserCheck, ClipboardList, Brain, FileScan, Sliders, Layers, RefreshCw,
 } from 'lucide-react'
 import BrandLogo from './BrandLogo'
 import { useApp } from '../context/AppContext'
@@ -57,11 +57,28 @@ function getNavForRole(role) {
 }
 
 export default function Layout() {
-  const [sidebarOpen, setSidebarOpen] = useState(true)
-  const { unreadAlertCount, user, isAuthenticated, logout } = useApp()
+  // Desktop sidebar rail state; mobile drawer is always closed by default
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const { unreadAlertCount, user, isAuthenticated, logout, sessionReconnecting, backendConnected, retrySession } = useApp()
   const { t, trTerm, isHindi } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
+
+  // Auto-close mobile drawer on any route transition
+  useEffect(() => {
+    setMobileNavOpen(false)
+  }, [location.pathname])
+
+  // Close mobile drawer on Escape key
+  useEffect(() => {
+    if (!mobileNavOpen) return undefined
+    const handleKey = (e) => {
+      if (e.key === 'Escape') setMobileNavOpen(false)
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [mobileNavOpen])
 
   const navItems = getNavForRole(user?.role)
   const extraPageTitles = {
@@ -78,24 +95,48 @@ export default function Layout() {
     ? user.full_name.split(' ').map((s) => s[0]).join('').slice(0, 2).toUpperCase()
     : 'MP'
 
+  const showLabels = desktopSidebarOpen || mobileNavOpen
+
   return (
-    <div className="flex h-screen bg-slate-50 overflow-hidden">
-      {/* Sidebar */}
-      <aside className={`${sidebarOpen ? 'w-64' : 'w-16'} flex-shrink-0 gradient-navy text-white flex flex-col transition-all duration-300 ease-in-out sidebar-scroll`}>
-        {/* Logo */}
-        <div className={`flex items-center gap-3 py-5 border-b border-white/10 ${sidebarOpen ? 'px-4' : 'px-2 justify-center'}`}>
-          <BrandLogo className={sidebarOpen ? 'w-10 h-10 aspect-square' : 'w-9 h-9 aspect-square'} />
-          {sidebarOpen && (
-            <div>
-              <p className="font-bold text-base leading-tight tracking-tight text-white">
+    <div className="flex h-[100dvh] w-full bg-slate-50 overflow-hidden">
+      {/* Mobile Backdrop Overlay */}
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-[1px] lg:hidden transition-opacity"
+          onClick={() => setMobileNavOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Responsive Sidebar: Off-canvas drawer on < lg, persistent collapsible rail on >= lg */}
+      <aside
+        aria-label="Primary Navigation"
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] flex flex-col gradient-navy text-white shadow-2xl lg:shadow-none transition-[transform,width] duration-300 ease-in-out sidebar-scroll lg:static lg:inset-auto lg:translate-x-0 ${
+          mobileNavOpen ? 'translate-x-0' : '-translate-x-full'
+        } ${desktopSidebarOpen ? 'lg:w-64' : 'lg:w-16'}`}
+      >
+        {/* Logo + Mobile Close Button */}
+        <div className={`flex items-center justify-between gap-2 py-4 sm:py-5 border-b border-white/10 flex-shrink-0 ${showLabels ? 'px-4' : 'px-2 justify-center'}`}>
+          <div className="flex items-center gap-3 min-w-0">
+            <BrandLogo className={showLabels ? 'w-9 h-9 sm:w-10 sm:h-10 aspect-square flex-shrink-0' : 'w-9 h-9 aspect-square flex-shrink-0'} />
+            {showLabels && (
+              <p className="font-bold text-base leading-tight tracking-tight text-white truncate">
                 {t('common.brand')} <span className="text-teal-400">{t('common.brandAi')}</span>
               </p>
-            </div>
-          )}
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(false)}
+            className="lg:hidden p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors flex-shrink-0"
+            aria-label="Close navigation menu"
+          >
+            <X size={20} />
+          </button>
         </div>
 
-        {/* Nav */}
-        <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
+        {/* Independent Scrollable Nav */}
+        <nav className="flex-1 min-h-0 px-2 py-3 space-y-0.5 overflow-y-auto overscroll-contain">
           {navItems.map(({ path, icon: Icon, labelKey }) => {
             const label = t(labelKey)
             return (
@@ -103,8 +144,9 @@ export default function Layout() {
                 key={path}
                 to={path}
                 end
+                onClick={() => setMobileNavOpen(false)}
                 className={({ isActive }) =>
-                  `nav-item ${isActive ? 'bg-white/15 text-white' : 'text-white/70 hover:bg-white/10 hover:text-white'}`
+                  `nav-item ${isActive ? 'bg-white/15 text-white' : 'text-white/75 hover:bg-white/10 hover:text-white'}`
                 }
               >
                 <div className="relative flex-shrink-0">
@@ -115,50 +157,72 @@ export default function Layout() {
                     </span>
                   )}
                 </div>
-                {sidebarOpen && <span className="text-sm leading-snug">{label}</span>}
+                {showLabels && <span className="text-sm leading-snug truncate">{label}</span>}
               </NavLink>
             )
           })}
         </nav>
 
-        {/* Footer */}
-        <div className="border-t border-white/10 p-3 space-y-1">
+        {/* Pinned Accessible Footer */}
+        <div className="border-t border-white/10 p-3 space-y-1 flex-shrink-0 bg-[#0f1f38]/60">
           {isAuthenticated && (
             <button
+              type="button"
               onClick={() => {
+                setMobileNavOpen(false)
                 logout()
                 navigate('/login')
               }}
-              className="nav-item text-white/70 hover:text-white hover:bg-white/10 w-full"
+              className="nav-item text-white/80 hover:text-white hover:bg-white/10 w-full"
             >
               <LogOut size={16} />
-              {sidebarOpen && <span className="text-sm">{t('common.signOut')}</span>}
+              {showLabels && <span className="text-sm">{t('common.signOut')}</span>}
             </button>
           )}
           <button
-            onClick={() => navigate('/')}
-            className="nav-item text-white/60 hover:text-white hover:bg-white/10 w-full"
+            type="button"
+            onClick={() => {
+              setMobileNavOpen(false)
+              navigate('/')
+            }}
+            className="nav-item text-white/70 hover:text-white hover:bg-white/10 w-full"
           >
             <ChevronRight size={16} />
-            {sidebarOpen && <span className="text-sm">{t('common.exitHome')}</span>}
+            {showLabels && <span className="text-sm">{t('common.exitHome')}</span>}
           </button>
         </div>
       </aside>
 
-      {/* Main Area */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      {/* Main Content Column (never compressed by mobile drawer) */}
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
         {/* Top Bar */}
-        <header className="bg-white border-b border-slate-100 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 flex-shrink-0 shadow-sm">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="bg-white border-b border-slate-100 px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 flex-shrink-0 shadow-sm">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            {/* Mobile Hamburger Menu Button */}
             <button
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors flex-shrink-0"
-              aria-label="Toggle sidebar"
+              type="button"
+              onClick={() => setMobileNavOpen((v) => !v)}
+              className="lg:hidden p-2 rounded-lg bg-slate-100/80 hover:bg-slate-200/80 text-slate-700 transition-colors flex-shrink-0"
+              aria-label="Open navigation menu"
+              aria-expanded={mobileNavOpen}
             >
-              {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
+              <Menu size={20} />
             </button>
-            <div className="flex items-center gap-2 text-sm text-slate-500 truncate">
-              <span className={currentPage ? 'hidden sm:inline' : 'font-semibold text-slate-800'}>MediPredict AI</span>
+            {/* Desktop Sidebar Collapse Button */}
+            <button
+              type="button"
+              onClick={() => setDesktopSidebarOpen((v) => !v)}
+              className="hidden lg:inline-flex p-2 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors flex-shrink-0"
+              aria-label="Toggle sidebar"
+              aria-expanded={desktopSidebarOpen}
+            >
+              {desktopSidebarOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+
+            <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-slate-500 min-w-0 truncate">
+              <span className={currentPage ? 'hidden sm:inline whitespace-nowrap' : 'font-semibold text-slate-800 truncate'}>
+                MediPredict AI
+              </span>
               {currentPage && (
                 <>
                   <ChevronRight size={14} className="hidden sm:inline flex-shrink-0" />
@@ -168,9 +232,13 @@ export default function Layout() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
             <LanguageSwitcher />
-            <NavLink to="/app/alerts" className="relative p-2 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors">
+            <NavLink
+              to="/app/alerts"
+              className="relative p-2 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors flex-shrink-0"
+              aria-label={t('nav.notifications')}
+            >
               <Bell size={18} />
               {unreadAlertCount > 0 && (
                 <span className="absolute top-1 right-1 w-3.5 h-3.5 bg-red-500 rounded-full text-[8px] flex items-center justify-center text-white font-bold">
@@ -179,8 +247,8 @@ export default function Layout() {
               )}
             </NavLink>
             {isAuthenticated ? (
-              <Link to={profilePath} className="flex items-center gap-2 pl-2.5 border-l border-slate-200 hover:opacity-80">
-                <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-teal-500 rounded-full flex items-center justify-center">
+              <Link to={profilePath} className="flex items-center gap-2 pl-1.5 sm:pl-2.5 border-l border-slate-200 hover:opacity-80 flex-shrink-0">
+                <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-teal-500 rounded-full flex items-center justify-center flex-shrink-0">
                   <span className="text-white text-xs font-bold">{initials}</span>
                 </div>
                 <div className="hidden md:block">
@@ -191,10 +259,10 @@ export default function Layout() {
                 </div>
               </Link>
             ) : (
-              <div className="flex items-center gap-2 pl-2.5 border-l border-slate-200">
+              <div className="flex items-center gap-2 pl-1.5 sm:pl-2.5 border-l border-slate-200">
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1e3a5f] hover:bg-teal-700 text-white text-xs font-semibold transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#1e3a5f] hover:bg-teal-700 text-white text-xs font-semibold transition-colors"
                 >
                   <LogIn size={13} />
                   {t('common.signIn')}
@@ -210,12 +278,31 @@ export default function Layout() {
           </div>
         </header>
 
-        {/* Page Content */}
-        <main className="flex-1 overflow-y-auto scrollbar-thin">
-          <div className="max-w-7xl mx-auto p-4 sm:p-6 pb-24">
+        {/* Non-blocking Session Reconnect Strip */}
+        {(sessionReconnecting || !backendConnected) && isAuthenticated && (
+          <div className="bg-amber-50 border-b border-amber-200 px-3 sm:px-6 py-2 flex items-center justify-between gap-2 text-xs text-amber-800 flex-shrink-0">
+            <span className="truncate">
+              {isHindi
+                ? 'सर्वर से पुनः कनेक्ट हो रहा है — आपका लॉगिन सेशन सुरक्षित है।'
+                : 'Reconnecting to clinical server — your login session is safely preserved.'}
+            </span>
+            <button
+              type="button"
+              onClick={retrySession}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold flex-shrink-0"
+            >
+              <RefreshCw size={12} /> {t('common.refresh')}
+            </button>
+          </div>
+        )}
+
+        {/* Scrollable Page Content */}
+        <main className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin scroll-pb-24">
+          <div className="max-w-7xl mx-auto p-3 sm:p-6 pb-24">
             <Outlet />
           </div>
         </main>
+
         <VoiceAssistant />
       </div>
     </div>

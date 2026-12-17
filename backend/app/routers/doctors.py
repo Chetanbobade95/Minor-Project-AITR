@@ -5,12 +5,15 @@ Nearby Doctor & Healthcare Facility Search Router
 - Never accepts or forwards patient health records, and never fabricates doctors, phones, or ratings.
 """
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
 from typing import Optional, List
 import asyncio
 import math
 import os
 import httpx
+
+from app.database import get_db, DoctorDB, ClinicDB
 
 router = APIRouter()
 
@@ -271,32 +274,76 @@ async def geocode_location(query: str = Query(..., min_length=2)):
         }
 
 
+def _portal_doctors_nearby(db: Session, lat: float, lng: float, radius_km: float) -> list[dict]:
+    """Return verified portal doctors with mapped clinic coordinates, sorted by distance."""
+    rows = db.query(DoctorDB).filter(DoctorDB.clinic_id.isnot(None)).all()
+    items = []
+    for doc in rows:
+        clinic = db.query(ClinicDB).filter(ClinicDB.id == doc.clinic_id).first()
+        if not clinic or clinic.lat is None or clinic.lng is None:
+            continue
+        dist = haversine_km(lat, lng, clinic.lat, clinic.lng)
+        if dist <= radius_km or len(rows) <= 15:
+            items.append({
+                "id": f"portal-doc-{doc.id}",
+                "portalDoctorId": doc.id,
+                "name": f"{doc.full_name} — {clinic.name}",
+                "specialty": doc.specialty,
+                "secondarySpecialties": [doc.qualifications] if doc.qualifications else [],
+                "facilityType": "Verified Portal Clinic",
+                "address": f"{clinic.address}, {clinic.city} {clinic.pin_code or ''}".strip(", "),
+                "lat": clinic.lat,
+                "lng": clinic.lng,
+                "distanceKm": dist,
+                "phone": clinic.phone,
+                "phoneDisplay": clinic.phone,
+                "rating": None,
+                "reviewCount": None,
+                "openingHours": f"Consultation Fee: ₹{int(doc.consultation_fee)}" if doc.consultation_fee else None,
+                "openNow": None,
+                "website": None,
+                "verifiedBookingUrl": "/app/appointments",
+                "isMedicallyVerified": bool(doc.credential_verified),
+                "isDemoSample": False,
+                "source": "MediPredict Verified Specialist Directory",
+            })
+    items.sort(key=lambda d: (0 if d["distanceKm"] <= radius_km else 1, d["distanceKm"]))
+    return items
+
+
 @router.get("/nearby")
 async def search_nearby_doctors(
     lat: float = Query(..., ge=-90, le=90),
     lng: float = Query(..., ge=-180, le=180),
     radius_km: float = Query(10.0, ge=1, le=50),
     specialties: Optional[str] = Query("General Physician"),
+    db: Session = Depends(get_db),
 ):
     """
     Search nearby specialists/hospitals.
-    - Uses Google Places API when GOOGLE_PLACES_API_KEY is configured.
-    - Otherwise uses live OpenStreetMap Overpass / Nominatim via backend proxy.
+    - Combines verified MediPredict portal specialists with live Google Places or OpenStreetMap results.
     Never fabricates missing contact details, ratings, or verification status.
     """
     spec_list = [s.strip() for s in (specialties or "").split(",") if s.strip()]
     api_key = os.getenv("GOOGLE_PLACES_API_KEY", "").strip()
+    portal_docs = _portal_doctors_nearby(db, lat, lng, radius_km)
 
     if not api_key:
-        doctors = await _fetch_overpass_nearby(lat, lng, radius_km, spec_list)
+        osm_doctors = await _fetch_overpass_nearby(lat, lng, radius_km, spec_list)
+        combined = portal_docs + osm_doctors
+        combined.sort(key=lambda d: d["distanceKm"] if d["distanceKm"] is not None else 9999)
         return {
-            "doctors": doctors,
-            "source": "OpenStreetMap Live Directory (Backend)",
+            "doctors": combined,
+            "source": "MediPredict Directory + OpenStreetMap Live",
             "is_demo_fallback": False,
             "warning": (
-                "No mapped clinics were found within this radius on OpenStreetMap. Try a larger radius."
-                if len(doctors) == 0
-                else None
+                "No mapped clinics were found within this radius on OpenStreetMap. Showing portal verified specialists."
+                if len(osm_doctors) == 0 and len(portal_docs) > 0
+                else (
+                    "No mapped clinics were found within this radius. Try a larger radius."
+                    if len(combined) == 0
+                    else None
+                )
             ),
         }
 

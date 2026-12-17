@@ -150,6 +150,10 @@ const en = {
     errFillCreds: 'Please enter your email and password.',
     errConsent: 'Please confirm data processing consent to create your account.',
     errPwLen: 'Password must be at least 6 characters.',
+    orDivider: 'OR',
+    continueGoogle: 'Continue with Google',
+    googleUnavailable: 'Google Sign-In requires GOOGLE_CLIENT_ID configuration.',
+    googleCancelled: 'Google sign-in was cancelled or blocked by the browser.',
   },
   onboarding: {
     badge: 'One-Time Patient Profile Setup',

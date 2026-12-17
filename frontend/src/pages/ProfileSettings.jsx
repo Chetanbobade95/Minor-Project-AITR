@@ -165,7 +165,7 @@ export default function ProfileSettings() {
 
         {user?.role === 'patient' && (
           <>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="medical-label">{t('profile.age')}</label>
                 <input type="number" value={form.age} onChange={(e) => setForm((p) => ({ ...p, age: e.target.value }))} className="medical-input" />
@@ -179,7 +179,7 @@ export default function ProfileSettings() {
                 </select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="medical-label">{t('profile.dob')}</label>
                 <input type="date" value={form.dob} onChange={(e) => setForm((p) => ({ ...p, dob: e.target.value }))} className="medical-input" />
@@ -193,7 +193,7 @@ export default function ProfileSettings() {
               <label className="medical-label">{t('profile.address')}</label>
               <input type="text" value={form.address} onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))} className="medical-input" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="medical-label">{t('profile.height')}</label>
                 <input type="number" step="0.1" value={form.height_cm} onChange={(e) => setForm((p) => ({ ...p, height_cm: e.target.value }))} className="medical-input" />
@@ -203,7 +203,7 @@ export default function ProfileSettings() {
                 <input type="number" step="0.1" value={form.weight_kg} onChange={(e) => setForm((p) => ({ ...p, weight_kg: e.target.value }))} className="medical-input" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="medical-label">{t('profile.famDiabetes')}</label>
                 <select value={form.family_diabetes} onChange={(e) => setForm((p) => ({ ...p, family_diabetes: e.target.value }))} className="medical-select">
@@ -219,7 +219,7 @@ export default function ProfileSettings() {
                 </select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="medical-label">{t('profile.existingConds')}</label>
                 <input type="text" value={form.existing_conditions} onChange={(e) => setForm((p) => ({ ...p, existing_conditions: e.target.value }))} className="medical-input" />

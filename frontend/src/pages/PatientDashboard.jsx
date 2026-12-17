@@ -182,7 +182,7 @@ export default function PatientDashboard() {
               <CheckCircle2 className="w-3 h-3" /> {t('patientDash.permanentBadge')}
             </span>
           </div>
-          <dl className="grid grid-cols-2 gap-y-3 gap-x-4 text-xs">
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-4 text-xs">
             <div>
               <dt className="text-slate-400">{t('patientDash.ageGender')}</dt>
               <dd className="font-semibold text-slate-800">{profile?.age || '—'} {t('common.years')} · {trTerm(profile?.gender || '—')}</dd>

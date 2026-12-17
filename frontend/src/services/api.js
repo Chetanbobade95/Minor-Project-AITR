@@ -80,6 +80,18 @@ export const realApi = {
     const res = await apiClient.get('/auth/me')
     return res.data
   },
+  async refreshSession() {
+    const res = await apiClient.post('/auth/refresh')
+    return res.data
+  },
+  async getGoogleAuthConfig() {
+    const res = await apiClient.get('/auth/google/config')
+    return res.data
+  },
+  async googleSignIn(data) {
+    const res = await apiClient.post('/auth/google', data)
+    return res.data
+  },
   async updateMe(data) {
     const res = await apiClient.put('/auth/me', data)
     return res.data

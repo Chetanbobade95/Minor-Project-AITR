@@ -1,17 +1,24 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { User, Mail, Lock, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react'
 import { useApp, getHomeRouteForRole } from '../context/AppContext'
 import { useLanguage } from '../context/LanguageContext'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import BrandLogo from '../components/BrandLogo'
+import GoogleAuthButton from '../components/GoogleAuthButton'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const initialRole = searchParams.get('role') === 'doctor' ? 'doctor' : 'patient'
-  const { register } = useApp()
+  const { register, googleLogin, isAuthenticated, user } = useApp()
   const { lang, t, trTerm, isHindi } = useLanguage()
+
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      navigate(getHomeRouteForRole(user), { replace: true })
+    }
+  }, [isAuthenticated, user, navigate])
 
   const [form, setForm] = useState({
     full_name: '',
@@ -127,6 +134,26 @@ export default function RegisterPage() {
     }
   }
 
+  const handleGoogleCredential = useCallback(async (credential) => {
+    setError(null)
+    setLoading(true)
+    try {
+      const createdUser = await googleLogin({
+        credential,
+        role: form.role,
+        preferred_language: lang,
+        age: form.role === 'patient' && form.age ? parseInt(form.age, 10) : null,
+        gender: form.role === 'patient' && form.gender ? form.gender : null,
+        consent_data_processing: true,
+      })
+      navigate(getHomeRouteForRole(createdUser), { replace: true })
+    } catch (err) {
+      setError(err.message || 'Google sign up failed.')
+    } finally {
+      setLoading(false)
+    }
+  }, [googleLogin, form.role, form.age, form.gender, lang, navigate])
+
   const errRing = 'border-red-500 bg-red-50/40 text-red-900 focus:border-red-500 focus:ring-red-200'
 
   return (
@@ -233,7 +260,7 @@ export default function RegisterPage() {
           </div>
 
           {form.role === 'patient' ? (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="medical-label">{t('auth.age')} *</label>
                 <input
@@ -279,7 +306,7 @@ export default function RegisterPage() {
                   <option value="Cardiologist">{trTerm('Cardiologist')}</option>
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="medical-label">{t('auth.qualifications')}</label>
                   <input
@@ -337,6 +364,14 @@ export default function RegisterPage() {
                 : 'Waking up clinical server (first request after idle can take ~45–60s)...'}
             </div>
           )}
+
+          <GoogleAuthButton
+            mode="signup"
+            role={form.role}
+            disabled={loading}
+            onCredential={handleGoogleCredential}
+            onError={(msg) => setError(msg)}
+          />
 
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
             <span className="text-slate-500">

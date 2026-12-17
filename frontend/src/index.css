@@ -7,6 +7,12 @@
     box-sizing: border-box;
   }
 
+  html,
+  body {
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+
   body {
     font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
     @apply bg-slate-50 text-slate-800 antialiased;
@@ -118,7 +124,7 @@
 
   /* Sidebar nav item */
   .nav-item {
-    @apply flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer;
+    @apply flex items-center gap-3 px-3 py-2.5 min-h-[42px] rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer;
   }
 
   .nav-item-active {

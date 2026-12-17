@@ -131,7 +131,7 @@ export default function WhatIfSimulator() {
                   key={m}
                   type="button"
                   onClick={() => setNum('horizon_months', m)}
-                  className={`py-2 rounded-xl text-xs font-semibold border ${
+                  className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold border ${
                     inputs.horizon_months === m
                       ? 'bg-[#1e3a5f] text-white border-[#1e3a5f]'
                       : 'bg-slate-50 text-slate-700 border-slate-200'

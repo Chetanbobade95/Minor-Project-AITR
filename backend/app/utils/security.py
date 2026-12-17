@@ -25,7 +25,11 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 bearer_scheme = HTTPBearer(auto_error=False)
 
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "1440"))
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "10080"))
+GOOGLE_JWKS_URL = os.getenv("GOOGLE_JWKS_URL", "https://www.googleapis.com/oauth2/v3/certs").strip()
+
+_google_jwk_client: Optional[jwt.PyJWKClient] = None
+_google_jwk_url_cached: Optional[str] = None
 
 _EPHEMERAL_DEV_SECRET = secrets.token_urlsafe(32)
 
@@ -88,6 +92,49 @@ def decode_access_token(token: str) -> dict:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid authentication token.",
         )
+
+
+def verify_google_id_token(credential: str) -> dict:
+    """
+    Verify a Google Identity Services ID token (RS256 JWT) using Google's JWKS.
+    Validates signature, audience, issuer, expiration, and email verification.
+    """
+    global _google_jwk_client, _google_jwk_url_cached
+    client_id = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
+    if not client_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google Sign-In is not configured on the server (missing GOOGLE_CLIENT_ID).",
+        )
+    jwks_url = (os.getenv("GOOGLE_JWKS_URL") or GOOGLE_JWKS_URL).strip()
+    if _google_jwk_client is None or _google_jwk_url_cached != jwks_url:
+        _google_jwk_client = jwt.PyJWKClient(jwks_url, cache_keys=True, lifespan=3600)
+        _google_jwk_url_cached = jwks_url
+
+    try:
+        signing_key = _google_jwk_client.get_signing_key_from_jwt(credential)
+        payload = jwt.decode(
+            credential,
+            signing_key.key,
+            algorithms=["RS256"],
+            audience=client_id,
+            options={"require": ["exp", "sub", "email"]},
+        )
+    except HTTPException:
+        raise
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Google sign-in token expired. Please try again.")
+    except Exception as exc:
+        logger.warning("Google ID token verification failed: %s", exc)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Google authentication credential.")
+
+    iss = payload.get("iss")
+    if iss not in ("https://accounts.google.com", "accounts.google.com"):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Untrusted Google token issuer.")
+    if payload.get("email_verified") is not True:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Google email address is not verified.")
+
+    return payload
 
 
 def get_optional_user(

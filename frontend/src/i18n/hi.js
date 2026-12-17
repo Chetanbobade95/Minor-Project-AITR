@@ -150,6 +150,10 @@ const hi = {
     errFillCreds: 'कृपया अपना ईमेल और पासवर्ड दर्ज करें।',
     errConsent: 'कृपया खाता बनाने के लिए डेटा प्रोसेसिंग सहमति चुनें।',
     errPwLen: 'पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।',
+    orDivider: 'या',
+    continueGoogle: 'Google के साथ जारी रखें',
+    googleUnavailable: 'Google साइन-इन के लिए सर्वर पर GOOGLE_CLIENT_ID कॉन्फ़िगर होना आवश्यक है।',
+    googleCancelled: 'Google साइन-इन रद्द कर दिया गया या ब्राउज़र द्वारा रोक दिया गया।',
   },
   onboarding: {
     badge: 'एक-बार व्यक्तिगत प्रोफ़ाइल सेटअप',

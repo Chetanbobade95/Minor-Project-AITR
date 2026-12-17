@@ -1,17 +1,24 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Stethoscope, User, Mail, Lock, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react'
 import { useApp, getHomeRouteForRole } from '../context/AppContext'
 import { useLanguage } from '../context/LanguageContext'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import BrandLogo from '../components/BrandLogo'
+import GoogleAuthButton from '../components/GoogleAuthButton'
 
 export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const redirectFrom = location.state?.from
-  const { login } = useApp()
+  const { login, googleLogin, isAuthenticated, user } = useApp()
   const { t, isHindi } = useLanguage()
+
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      navigate(getHomeRouteForRole(user), { replace: true })
+    }
+  }, [isAuthenticated, user, navigate])
 
   const [loginRole, setLoginRole] = useState('patient')
   const [email, setEmail] = useState('')
@@ -71,6 +78,29 @@ export default function LoginPage() {
       setLoading(false)
     }
   }
+
+  const handleGoogleCredential = useCallback(async (credential) => {
+    setError(null)
+    setLoading(true)
+    try {
+      const loggedUser = await googleLogin({
+        credential,
+        role: loginRole,
+        consent_data_processing: true,
+      })
+      const canRedirectToTarget =
+        typeof redirectFrom === 'string' &&
+        redirectFrom.startsWith('/app/') &&
+        (loggedUser?.role !== 'doctor' ||
+          ['/app/explainable-ai', '/app/reports', '/app/alerts'].includes(redirectFrom) ||
+          redirectFrom.startsWith('/app/doctor/'))
+      navigate(canRedirectToTarget ? redirectFrom : getHomeRouteForRole(loggedUser), { replace: true })
+    } catch (err) {
+      setError(err.message || 'Google sign in failed.')
+    } finally {
+      setLoading(false)
+    }
+  }, [googleLogin, loginRole, navigate, redirectFrom])
 
   const errRing = 'border-red-500 bg-red-50/40 text-red-900 focus:border-red-500 focus:ring-red-200'
 
@@ -186,6 +216,14 @@ export default function LoginPage() {
                 : 'Waking up clinical server (first request after idle can take ~45–60s)...'}
             </div>
           )}
+
+          <GoogleAuthButton
+            mode="signin"
+            role={loginRole}
+            disabled={loading}
+            onCredential={handleGoogleCredential}
+            onError={(msg) => setError(msg)}
+          />
 
           <div className="rounded-xl bg-blue-50/70 border border-blue-100 p-3 flex items-start gap-2 text-xs text-slate-600">
             <ShieldCheck className="w-4 h-4 text-teal-600 flex-shrink-0 mt-0.5" />

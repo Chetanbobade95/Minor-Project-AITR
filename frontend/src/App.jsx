@@ -29,11 +29,47 @@ import AdminDashboard from './pages/AdminDashboard'
 import AccessDenied from './pages/AccessDenied'
 import Layout from './components/Layout'
 
+function SessionPendingCard({ reconnecting, onRetry, onLogout }) {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+      <div className="w-full max-w-sm bg-white rounded-2xl border border-slate-200 shadow-sm p-6 text-center space-y-3">
+        <div className="w-9 h-9 border-2 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-sm font-semibold text-slate-800">
+          {reconnecting ? 'Reconnecting to your secure session...' : 'Verifying session...'}
+        </p>
+        <p className="text-xs text-slate-500">
+          {reconnecting
+            ? 'The server may be waking from idle. Your session is safely preserved.'
+            : 'Please wait a moment while we restore your clinical workspace.'}
+        </p>
+        {reconnecting && (
+          <div className="flex items-center justify-center gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onRetry}
+              className="px-4 py-2 rounded-xl bg-[#1e3a5f] text-white text-xs font-semibold hover:bg-[#162d4a]"
+            >
+              Retry Connection
+            </button>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50"
+            >
+              Sign Out
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function ProtectedRoute({ children }) {
-  const { isAuthenticated, authLoading } = useApp()
+  const { isAuthenticated, authLoading, token, sessionReconnecting, retrySession, logout } = useApp()
   const location = useLocation()
-  if (authLoading) {
-    return <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">Verifying session...</div>
+  if (authLoading || (Boolean(token) && sessionReconnecting && !isAuthenticated)) {
+    return <SessionPendingCard reconnecting={sessionReconnecting} onRetry={retrySession} onLogout={logout} />
   }
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />
@@ -42,9 +78,9 @@ function ProtectedRoute({ children }) {
 }
 
 function RoleRoute({ allowedRoles, children }) {
-  const { isAuthenticated, authLoading, user } = useApp()
-  if (authLoading) {
-    return <div className="p-8 text-center text-sm text-slate-500">Checking permissions...</div>
+  const { isAuthenticated, authLoading, user, token, sessionReconnecting, retrySession, logout } = useApp()
+  if (authLoading || (Boolean(token) && sessionReconnecting && !isAuthenticated)) {
+    return <SessionPendingCard reconnecting={sessionReconnecting} onRetry={retrySession} onLogout={logout} />
   }
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />
@@ -56,9 +92,9 @@ function RoleRoute({ allowedRoles, children }) {
 }
 
 function RoleHomeRedirect() {
-  const { user, isAuthenticated, authLoading } = useApp()
-  if (authLoading) {
-    return <div className="p-8 text-center text-sm text-slate-500">Loading workspace...</div>
+  const { user, isAuthenticated, authLoading, token, sessionReconnecting, retrySession, logout } = useApp()
+  if (authLoading || (Boolean(token) && sessionReconnecting && !isAuthenticated)) {
+    return <SessionPendingCard reconnecting={sessionReconnecting} onRetry={retrySession} onLogout={logout} />
   }
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />

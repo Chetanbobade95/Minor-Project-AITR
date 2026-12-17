@@ -83,7 +83,7 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         {[
           { label: t('admin.totalAccounts'), value: stats.total_users ?? 0, icon: Users },
           { label: t('admin.regPatients'), value: stats.total_patients ?? 0, icon: Users },

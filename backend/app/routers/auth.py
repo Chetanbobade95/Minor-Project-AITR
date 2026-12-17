@@ -3,6 +3,8 @@ Authentication, Profile, Consent & Audit Log Router.
 Guarantees One User = One Permanent Patient ID.
 """
 
+import os
+import secrets
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
@@ -21,6 +23,7 @@ from app.utils.security import (
     verify_password,
     create_access_token,
     get_current_user,
+    verify_google_id_token,
 )
 from app.services.audit_service import record_audit
 from app.services.patient_service import (
@@ -85,6 +88,15 @@ class LanguagePreferenceRequest(BaseModel):
     preferred_language: str = Field(..., pattern="^(en|hi)$")
 
 
+class GoogleAuthRequest(BaseModel):
+    credential: str = Field(..., min_length=20)
+    role: str = Field("patient", pattern="^(patient|doctor)$")
+    age: Optional[int] = Field(None, ge=1, le=120)
+    gender: Optional[str] = None
+    preferred_language: str = Field("en", pattern="^(en|hi)$")
+    consent_data_processing: bool = True
+
+
 def _user_payload(db: Session, user: UserDB) -> dict:
     patient = get_patient_by_user(db, user.id) if user.role == "patient" else None
     doctor = db.query(DoctorDB).filter(DoctorDB.user_id == user.id).first() if user.role == "doctor" else None
@@ -103,6 +115,8 @@ def _user_payload(db: Session, user: UserDB) -> dict:
         "full_name": user.full_name,
         "role": user.role,
         "preferred_language": user.preferred_language or "en",
+        "auth_provider": getattr(user, "auth_provider", "local") or "local",
+        "email_verified": bool(getattr(user, "email_verified", False)),
         "created_at": user.created_at.isoformat() if user.created_at else None,
         "consent_granted": bool(latest_consent.granted) if latest_consent else False,
         "patient_profile": serialize_patient(patient, db) if patient else None,
@@ -239,6 +253,124 @@ def get_me(current_user: UserDB = Depends(get_current_user), db: Session = Depen
     return _user_payload(db, current_user)
 
 
+@router.post("/refresh")
+def refresh_session(current_user: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
+    token = create_access_token(current_user)
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": _user_payload(db, current_user),
+    }
+
+
+@router.get("/google/config")
+def get_google_oauth_config():
+    client_id = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
+    return {
+        "enabled": bool(client_id),
+        "client_id": client_id or None,
+    }
+
+
+@router.post("/google")
+def google_sign_in(payload: GoogleAuthRequest, db: Session = Depends(get_db)):
+    claims = verify_google_id_token(payload.credential)
+    google_sub = str(claims["sub"])
+    email = str(claims["email"]).strip().lower()
+    display_name = (claims.get("name") or email.split("@")[0]).strip()
+    # Strip any accidental digits only for fallback default? Keep verified Google display name cleanly.
+
+    is_new_user = False
+    user = db.query(UserDB).filter(UserDB.google_sub == google_sub).first()
+    if not user:
+        user = db.query(UserDB).filter(UserDB.email == email).first()
+        if user:
+            # Verified account linking (verify_google_id_token enforces email_verified == True)
+            if user.google_sub and user.google_sub != google_sub:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="This email is already linked to a different Google account.",
+                )
+            user.google_sub = google_sub
+            user.email_verified = True
+            if not user.auth_provider:
+                user.auth_provider = "google"
+        else:
+            if not payload.consent_data_processing:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Explicit data processing consent is required to create an account.",
+                )
+            is_new_user = True
+            user = UserDB(
+                email=email,
+                full_name=display_name,
+                hashed_password=hash_password(secrets.token_urlsafe(32)),
+                role=payload.role,
+                preferred_language=payload.preferred_language or "en",
+                auth_provider="google",
+                google_sub=google_sub,
+                email_verified=True,
+                is_active=True,
+            )
+            db.add(user)
+            db.flush()
+
+            if payload.role == "patient":
+                pid = generate_next_patient_id(db)
+                patient = PatientDB(
+                    id=pid,
+                    user_id=user.id,
+                    name=user.full_name,
+                    age=payload.age or 30,
+                    gender=payload.gender or "Other",
+                    profile_completed=False,
+                )
+                db.add(patient)
+            elif payload.role == "doctor":
+                db.add(
+                    DoctorDB(
+                        user_id=user.id,
+                        full_name=user.full_name,
+                        specialty="General Physician",
+                        credential_verified=False,
+                    )
+                )
+            db.add(
+                ConsentRecordDB(
+                    user_id=user.id,
+                    consent_type="data_processing",
+                    granted=True,
+                    details="User granted consent via Google Sign-In.",
+                )
+            )
+
+    if not user.is_active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled.")
+
+    if not is_new_user and user.role == "patient" and not get_patient_by_user(db, user.id):
+        pid = generate_next_patient_id(db)
+        db.add(PatientDB(id=pid, user_id=user.id, name=user.full_name, age=30, gender="Other", profile_completed=False))
+
+    db.commit()
+    db.refresh(user)
+    record_audit(
+        db,
+        action="user_google_register" if is_new_user else "user_google_login",
+        resource_type="user",
+        resource_id=str(user.id),
+        user=user,
+        status_code=200,
+    )
+    token = create_access_token(user)
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "is_new_user": is_new_user,
+        "user": _user_payload(db, user),
+    }
+
+
 @router.patch("/language")
 def update_language_preference(
     payload: LanguagePreferenceRequest,
@@ -329,18 +461,6 @@ def update_me(
     db.refresh(current_user)
     record_audit(db, action="profile_update", resource_type="user", resource_id=str(current_user.id), user=current_user)
     return _user_payload(db, current_user)
-
-
-@router.patch("/language")
-def update_language_preference(
-    payload: LanguagePreferenceRequest,
-    current_user: UserDB = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    current_user.preferred_language = payload.preferred_language
-    db.commit()
-    db.refresh(current_user)
-    return {"preferred_language": current_user.preferred_language}
 
 
 @router.get("/audit-logs")

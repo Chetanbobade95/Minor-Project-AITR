@@ -166,19 +166,19 @@ export default function VoiceAssistant() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50">
+    <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-30 max-w-[calc(100vw-1.5rem)]">
       {!open ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#1e3a5f] hover:bg-[#162d4a] text-white shadow-xl text-xs font-semibold"
+          className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-full bg-[#1e3a5f] hover:bg-[#162d4a] text-white shadow-xl text-[11px] sm:text-xs font-semibold"
           title={t('voice.title')}
         >
-          <Mic className="w-4 h-4 text-teal-400" />
-          <span>{t('voice.fabLabel')}</span>
+          <Mic className="w-4 h-4 text-teal-400 flex-shrink-0" />
+          <span className="truncate">{t('voice.fabLabel')}</span>
         </button>
       ) : (
-        <div className="w-80 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+        <div className="w-[calc(100vw-1.5rem)] sm:w-96 max-w-sm bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
           <div className="bg-[#1e3a5f] text-white px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-bold">
               <MessageSquare className="w-4 h-4 text-teal-400" />
