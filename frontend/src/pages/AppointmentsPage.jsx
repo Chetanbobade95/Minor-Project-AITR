@@ -136,20 +136,20 @@ export default function AppointmentsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="glass-panel p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#1e3a5f] flex items-center gap-2">
-            <CalendarClock className="w-6 h-6 text-teal-600" />
+          <h1 className="text-2xl font-bold text-[#103B70] flex items-center gap-2">
+            <CalendarClock className="w-6 h-6 text-[#1557A6]" />
             {isDoctor ? t('appointments.doctorTitle') : t('appointments.patientTitle')}
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-[#71849A] mt-1">
             {isDoctor ? t('appointments.doctorSubtitle') : t('appointments.patientSubtitle')}
           </p>
         </div>
         <button
           type="button"
           onClick={loadData}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          className="btn-outline text-xs py-2 px-3.5"
         >
           <RefreshCw className="w-3.5 h-3.5" /> {t('common.refresh')}
         </button>
@@ -168,8 +168,8 @@ export default function AppointmentsPage() {
 
       {isDoctor ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-            <h2 className="text-sm font-bold text-[#1e3a5f]">{t('appointments.publishSlot')}</h2>
+          <div className="glass-panel p-5 space-y-4">
+            <h2 className="text-sm font-bold text-[#103B70]">{t('appointments.publishSlot')}</h2>
             <form onSubmit={handleCreateSlot} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="medical-label">{t('appointments.date')}</label>
@@ -202,26 +202,26 @@ export default function AppointmentsPage() {
                 />
               </div>
               <div className="sm:col-span-3 flex justify-end">
-                <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">
+                <button type="submit" className="btn-primary text-xs py-2 px-4">
                   <Plus className="w-4 h-4" /> {t('appointments.addSlot')}
                 </button>
               </div>
             </form>
 
-            <div className="pt-3 border-t border-slate-100 space-y-2">
-              <h3 className="text-xs font-bold uppercase text-slate-400">{t('appointments.yourSlots', { count: mySlots.length })}</h3>
+            <div className="pt-3 border-t border-[#1557A6]/10 space-y-2">
+              <h3 className="text-xs font-bold uppercase text-[#71849A]">{t('appointments.yourSlots', { count: mySlots.length })}</h3>
               {mySlots.length === 0 ? (
-                <p className="text-xs text-slate-400">{t('appointments.noSlots')}</p>
+                <p className="text-xs text-[#71849A]">{t('appointments.noSlots')}</p>
               ) : (
                 <div className="space-y-2 max-h-64 overflow-y-auto">
                   {mySlots.map((s) => (
-                    <div key={s.id} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                    <div key={s.id} className="flex items-center justify-between rounded-xl border border-[#1557A6]/12 bg-white/70 px-3 py-2 text-xs">
                       <div>
-                        <span className="font-semibold text-slate-800">{s.slot_date}</span>{' '}
-                        <span className="text-slate-500">{s.start_time} - {s.end_time}</span>
+                        <span className="font-semibold text-[#18324D]">{s.slot_date}</span>{' '}
+                        <span className="text-[#71849A]">{s.start_time} - {s.end_time}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${s.is_booked ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${s.is_booked ? 'bg-[#D8EBFF] text-[#103B70]' : 'bg-emerald-100 text-emerald-700'}`}>
                           {s.is_booked ? t('appointments.slotBooked') : t('appointments.slotOpen')}
                         </span>
                         {!s.is_booked && (
@@ -237,26 +237,26 @@ export default function AppointmentsPage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-            <h2 className="text-sm font-bold text-[#1e3a5f]">{t('appointments.scheduledAppts', { count: appointments.length })}</h2>
+          <div className="glass-panel p-5 space-y-3">
+            <h2 className="text-sm font-bold text-[#103B70]">{t('appointments.scheduledAppts', { count: appointments.length })}</h2>
             {loading ? (
-              <p className="text-xs text-slate-400">{t('common.loading')}</p>
+              <p className="text-xs text-[#71849A]">{t('common.loading')}</p>
             ) : appointments.length === 0 ? (
-              <p className="text-xs text-slate-400 py-6 text-center">{t('appointments.noApptsDoctor')}</p>
+              <p className="text-xs text-[#71849A] py-6 text-center">{t('appointments.noApptsDoctor')}</p>
             ) : (
               <div className="space-y-3">
                 {appointments.map((a) => (
-                  <div key={a.id} className="rounded-xl border border-slate-200 p-3.5 text-xs space-y-2">
+                  <div key={a.id} className="rounded-xl border border-[#1557A6]/12 bg-white/75 p-3.5 text-xs space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-800">{a.patient_name} ({a.patient_id})</span>
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">{trStatus(a.status)}</span>
+                      <span className="font-bold text-[#18324D]">{a.patient_name} ({a.patient_id})</span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#EAF4FF] text-[#1557A6] font-semibold">{trStatus(a.status)}</span>
                     </div>
-                    <div className="text-slate-500">{a.appointment_date} · {a.slot_time} · {a.booking_ref}</div>
+                    <div className="text-[#71849A]">{a.appointment_date} · {a.slot_time} · {a.booking_ref}</div>
                     {a.status !== 'cancelled' && a.status !== 'completed' && a.status !== 'rejected' && (
                       <div className="flex flex-wrap gap-2">
                         {a.status === 'booked' && (
                           <>
-                            <button type="button" onClick={() => handleDoctorStatus(a.id, 'confirmed')} className="px-3 py-1 rounded-lg bg-teal-600 text-white font-semibold">
+                            <button type="button" onClick={() => handleDoctorStatus(a.id, 'confirmed')} className="px-3 py-1 rounded-lg bg-[#1557A6] text-white font-semibold hover:bg-[#103B70]">
                               {t('appointments.acceptReq')}
                             </button>
                             <button type="button" onClick={() => handleDoctorStatus(a.id, 'rejected')} className="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold border border-rose-200">
@@ -264,10 +264,10 @@ export default function AppointmentsPage() {
                             </button>
                           </>
                         )}
-                        <button type="button" onClick={() => handleDoctorStatus(a.id, 'completed')} className="px-3 py-1 rounded-lg bg-emerald-600 text-white font-semibold">
+                        <button type="button" onClick={() => handleDoctorStatus(a.id, 'completed')} className="px-3 py-1 rounded-lg bg-[#22A77A] text-white font-semibold">
                           {t('appointments.markComplete')}
                         </button>
-                        <button type="button" onClick={() => handleDoctorStatus(a.id, 'cancelled')} className="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">
+                        <button type="button" onClick={() => handleDoctorStatus(a.id, 'cancelled')} className="px-3 py-1 rounded-lg bg-[#EAF4FF] text-[#18324D] font-semibold">
                           {t('common.cancel')}
                         </button>
                       </div>
@@ -280,8 +280,8 @@ export default function AppointmentsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-            <h2 className="text-sm font-bold text-[#1e3a5f]">{t('appointments.specialistsTitle')}</h2>
+          <div className="lg:col-span-2 glass-panel p-5 space-y-4">
+            <h2 className="text-sm font-bold text-[#103B70]">{t('appointments.specialistsTitle')}</h2>
             {doctors.length === 0 ? (
               <p className="text-xs text-slate-500 py-6">{t('appointments.noDoctors')}</p>
             ) : (
@@ -292,11 +292,11 @@ export default function AppointmentsPage() {
                     type="button"
                     onClick={() => handleSelectDoctor(d)}
                     className={`text-left p-4 rounded-xl border transition-all ${
-                      selectedDoctor?.id === d.id ? 'border-teal-600 bg-teal-50/60 ring-1 ring-teal-500' : 'border-slate-200 hover:bg-slate-50'
+                      selectedDoctor?.id === d.id ? 'border-[#1557A6] bg-[#EAF4FF]/80 ring-1 ring-[#35B9D8]' : 'border-[#1557A6]/12 bg-white/70 hover:bg-[#EAF4FF]/50'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-sm text-[#1e3a5f]">
+                      <span className="font-bold text-sm text-[#103B70]">
                         {/^dr\.?\s/i.test((d.full_name || '').trim()) ? d.full_name.trim() : `Dr. ${d.full_name}`}
                       </span>
                       {d.credential_verified ? (
@@ -309,8 +309,8 @@ export default function AppointmentsPage() {
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-teal-700 font-semibold mt-0.5">{trTerm(d.specialty)}</div>
-                    <div className="text-[11px] text-slate-500 mt-1">
+                    <div className="text-xs text-[#1557A6] font-semibold mt-0.5">{trTerm(d.specialty)}</div>
+                    <div className="text-[11px] text-[#71849A] mt-1">
                       {t('appointments.openSlots', { count: d.open_slots_count })}
                       {d.consultation_fee ? ` · ₹${d.consultation_fee}` : ''}
                     </div>
@@ -320,12 +320,12 @@ export default function AppointmentsPage() {
             )}
 
             {selectedDoctor && (
-              <form onSubmit={handleBook} className="pt-4 border-t border-slate-100 space-y-4">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <form onSubmit={handleBook} className="pt-4 border-t border-[#1557A6]/10 space-y-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#71849A]">
                   {t('appointments.availableSlotsFor', { name: (selectedDoctor.full_name || '').replace(/^dr\.?\s+/i, '') })}
                 </h3>
                 {doctorSlots.length === 0 ? (
-                  <p className="text-xs text-slate-400">{t('appointments.noOpenSlots')}</p>
+                  <p className="text-xs text-[#71849A]">{t('appointments.noOpenSlots')}</p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {doctorSlots.map((s) => (
@@ -333,10 +333,10 @@ export default function AppointmentsPage() {
                         key={s.id}
                         type="button"
                         onClick={() => setSelectedSlotId(s.id)}
-                        className={`px-3 py-2 rounded-xl text-xs font-semibold border ${
+                        className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
                           selectedSlotId === s.id
-                            ? 'bg-[#1e3a5f] text-white border-[#1e3a5f]'
-                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                            ? 'bg-[#103B70] text-white border-[#103B70]'
+                            : 'bg-white/80 text-[#18324D] border-[#1557A6]/15 hover:bg-[#EAF4FF]'
                         }`}
                       >
                         {s.slot_date} · {s.start_time}-{s.end_time}
@@ -355,12 +355,12 @@ export default function AppointmentsPage() {
                   />
                 </div>
 
-                <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+                <label className="flex items-start gap-2.5 text-xs text-[#18324D] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={shareReports}
                     onChange={(e) => setShareReports(e.target.checked)}
-                    className="mt-0.5 rounded border-slate-300 text-teal-600"
+                    className="mt-0.5 rounded border-slate-300 text-[#1557A6]"
                   />
                   <span>{t('appointments.consentShare', { name: (selectedDoctor.full_name || '').replace(/^dr\.?\s+/i, '') })}</span>
                 </label>
@@ -368,7 +368,7 @@ export default function AppointmentsPage() {
                 <button
                   type="submit"
                   disabled={bookingBusy || !selectedSlotId}
-                  className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold disabled:opacity-50"
+                  className="btn-primary text-xs py-2.5 px-5 disabled:opacity-50"
                 >
                   {bookingBusy ? t('appointments.confirming') : t('appointments.confirmBooking')}
                 </button>
@@ -376,25 +376,25 @@ export default function AppointmentsPage() {
             )}
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-            <h2 className="text-sm font-bold text-[#1e3a5f]">{t('appointments.myAppts', { count: appointments.length })}</h2>
+          <div className="glass-panel p-5 space-y-3">
+            <h2 className="text-sm font-bold text-[#103B70]">{t('appointments.myAppts', { count: appointments.length })}</h2>
             {loading ? (
-              <p className="text-xs text-slate-400">{t('common.loading')}</p>
+              <p className="text-xs text-[#71849A]">{t('common.loading')}</p>
             ) : appointments.length === 0 ? (
-              <p className="text-xs text-slate-400 py-6 text-center">{t('appointments.noApptsPatient')}</p>
+              <p className="text-xs text-[#71849A] py-6 text-center">{t('appointments.noApptsPatient')}</p>
             ) : (
               <div className="space-y-3">
                 {appointments.map((a) => (
-                  <div key={a.id} className="rounded-xl border border-slate-200 p-3.5 text-xs space-y-1.5">
+                  <div key={a.id} className="rounded-xl border border-[#1557A6]/12 bg-white/75 p-3.5 text-xs space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-800">
+                      <span className="font-bold text-[#18324D]">
                         {/^dr\.?\s/i.test((a.doctor_name || '').trim()) ? a.doctor_name.trim() : `Dr. ${a.doctor_name}`}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">{trStatus(a.status)}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#EAF4FF] text-[#1557A6] font-semibold">{trStatus(a.status)}</span>
                     </div>
-                    <div className="text-teal-700 font-semibold">{trTerm(a.doctor_specialty)}</div>
-                    <div className="text-slate-500">{a.appointment_date} · {a.slot_time}</div>
-                    <div className="font-mono text-[11px] text-slate-400">{a.booking_ref}</div>
+                    <div className="text-[#1557A6] font-semibold">{trTerm(a.doctor_specialty)}</div>
+                    <div className="text-[#71849A]">{a.appointment_date} · {a.slot_time}</div>
+                    <div className="font-mono text-[11px] text-[#71849A]">{a.booking_ref}</div>
                     {a.status !== 'cancelled' && a.status !== 'completed' && a.status !== 'rejected' && (
                       <button
                         type="button"

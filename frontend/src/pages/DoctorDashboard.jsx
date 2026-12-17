@@ -52,12 +52,12 @@ export default function DoctorDashboard() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-gradient-to-r from-[#0f1f38] via-[#173052] to-[#1e3a5f] rounded-2xl p-6 text-white shadow-medical flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div className="bg-gradient-to-br from-[#103B70] via-[#1557A6] to-[#35B9D8] rounded-3xl p-6 text-white shadow-medical flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-300 mb-1">
-            <Stethoscope className="w-4 h-4" /> {t('doctorPortal.workspaceBadge')}
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#D8EBFF] mb-1">
+            <Stethoscope className="w-4 h-4 text-[#35B9D8]" /> {t('doctorPortal.workspaceBadge')}
           </div>
-          <h1 className="text-2xl font-bold">
+          <h1 className="text-2xl font-bold text-white">
             {doc.full_name
               ? (/^dr\.?\s/i.test(doc.full_name.trim()) ? doc.full_name.trim() : `Dr. ${doc.full_name.trim()}`)
               : `Dr. ${trTerm('doctor')}`}
@@ -95,42 +95,42 @@ export default function DoctorDashboard() {
 
       {/* Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
+        <div className="glass-panel p-5">
+          <div className="flex items-center justify-between text-xs text-[#71849A] mb-2">
             <span>{t('doctorPortal.authPatients')}</span>
-            <Users className="w-4 h-4 text-teal-600" />
+            <Users className="w-4 h-4 text-[#1557A6]" />
           </div>
-          <div className="text-2xl font-bold text-[#1e3a5f]">{stats.authorized_patients ?? 0}</div>
-          <div className="text-[11px] text-slate-400 mt-1">{t('doctorPortal.sharedConsentNote')}</div>
+          <div className="text-2xl font-bold text-[#103B70]">{stats.authorized_patients ?? 0}</div>
+          <div className="text-[11px] text-[#71849A] mt-1">{t('doctorPortal.sharedConsentNote')}</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
+        <div className="glass-panel p-5">
+          <div className="flex items-center justify-between text-xs text-[#71849A] mb-2">
             <span>{t('doctorPortal.upcomingAppts')}</span>
-            <CalendarClock className="w-4 h-4 text-blue-600" />
+            <CalendarClock className="w-4 h-4 text-[#35B9D8]" />
           </div>
-          <div className="text-2xl font-bold text-[#1e3a5f]">{stats.upcoming_appointments ?? 0}</div>
-          <Link to="/app/doctor/appointments" className="text-[11px] font-semibold text-blue-600 hover:underline mt-1 inline-block">
+          <div className="text-2xl font-bold text-[#103B70]">{stats.upcoming_appointments ?? 0}</div>
+          <Link to="/app/doctor/appointments" className="text-[11px] font-semibold text-[#1557A6] hover:underline mt-1 inline-block">
             {t('doctorPortal.manageSlots')}
           </Link>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
+        <div className="glass-panel p-5">
+          <div className="flex items-center justify-between text-xs text-[#71849A] mb-2">
             <span>{t('doctorPortal.followupNeeded')}</span>
-            <AlertTriangle className="w-4 h-4 text-amber-600" />
+            <AlertTriangle className="w-4 h-4 text-[#F0A83C]" />
           </div>
-          <div className="text-2xl font-bold text-[#1e3a5f]">{stats.patients_requiring_followup ?? 0}</div>
-          <div className="text-[11px] text-slate-400 mt-1">{t('doctorPortal.followupNote')}</div>
+          <div className="text-2xl font-bold text-[#103B70]">{stats.patients_requiring_followup ?? 0}</div>
+          <div className="text-[11px] text-[#71849A] mt-1">{t('doctorPortal.followupNote')}</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
+        <div className="glass-panel p-5">
+          <div className="flex items-center justify-between text-xs text-[#71849A] mb-2">
             <span>{t('doctorPortal.openSlots')}</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <CheckCircle2 className="w-4 h-4 text-[#22A77A]" />
           </div>
-          <div className="text-2xl font-bold text-[#1e3a5f]">{stats.open_slots ?? 0}</div>
-          <Link to="/app/doctor/profile" className="text-[11px] font-semibold text-teal-600 hover:underline mt-1 inline-block">
+          <div className="text-2xl font-bold text-[#103B70]">{stats.open_slots ?? 0}</div>
+          <Link to="/app/doctor/profile" className="text-[11px] font-semibold text-[#1557A6] hover:underline mt-1 inline-block">
             {t('doctorPortal.updateProfile')}
           </Link>
         </div>
@@ -138,10 +138,10 @@ export default function DoctorDashboard() {
 
       {/* Appointments + Recent Assessments */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div className="glass-panel p-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-bold text-[#1e3a5f]">{t('doctorPortal.upcomingAppts')}</h2>
-            <Link to="/app/doctor/appointments" className="text-xs font-semibold text-teal-600 hover:underline inline-flex items-center gap-1">
+            <h2 className="text-sm font-bold text-[#103B70]">{t('doctorPortal.upcomingAppts')}</h2>
+            <Link to="/app/doctor/appointments" className="text-xs font-semibold text-[#1557A6] hover:underline inline-flex items-center gap-1">
               {t('doctorPortal.manageSlots')} <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>

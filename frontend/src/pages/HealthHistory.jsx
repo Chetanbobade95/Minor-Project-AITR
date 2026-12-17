@@ -80,15 +80,15 @@ export default function HealthHistory() {
   if (!isAuthenticated) {
     return (
       <div className="medical-card max-w-xl mx-auto text-center py-12 space-y-4">
-        <div className="w-14 h-14 rounded-2xl bg-slate-100 text-[#1e3a5f] flex items-center justify-center mx-auto">
+        <div className="w-14 h-14 rounded-2xl bg-[#EAF4FF] text-[#103B70] flex items-center justify-center mx-auto">
           <Lock className="w-7 h-7" />
         </div>
-        <h1 className="text-xl font-bold text-[#1e3a5f]">{t('common.signInRequired')}</h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="text-xl font-bold text-[#103B70]">{t('common.signInRequired')}</h1>
+        <p className="text-sm text-[#71849A]">
           {t('history.privacyDesc')}
         </p>
         <div className="flex justify-center gap-3 pt-2">
-          <Link to="/login" className="btn-teal">{t('common.signIn')}</Link>
+          <Link to="/login" className="btn-primary">{t('common.signIn')}</Link>
           <Link to="/register" className="btn-outline">{t('common.createAccount')}</Link>
         </div>
       </div>
@@ -97,14 +97,14 @@ export default function HealthHistory() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="glass-panel p-5 page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#1e3a5f] flex items-center gap-2">
-            <History className="w-6 h-6 text-teal-600" />
+          <h1 className="text-2xl font-bold text-[#103B70] flex items-center gap-2">
+            <History className="w-6 h-6 text-[#1557A6]" />
             {t('history.title')}
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            {t('history.signedInAs')} <strong>{user?.full_name}</strong> ({user?.patient_profile?.id || trTerm(user?.role)})
+          <p className="text-sm text-[#71849A] mt-0.5">
+            {t('history.signedInAs')} <strong className="text-[#18324D]">{user?.full_name}</strong> ({user?.patient_profile?.id || trTerm(user?.role)})
           </p>
         </div>
       </div>
@@ -159,7 +159,7 @@ export default function HealthHistory() {
           <div className="sm:col-span-3 lg:col-span-5">
             <input type="text" value={recordForm.notes} onChange={e => setRecordForm(p => ({ ...p, notes: e.target.value }))} className="medical-input" placeholder={t('history.notesPlaceholder')} />
           </div>
-          <button type="submit" disabled={saving} className="btn-teal justify-center">
+          <button type="submit" disabled={saving} className="btn-primary justify-center">
             {saving ? t('common.saving') : t('history.saveBtn')}
           </button>
         </form>
@@ -182,16 +182,16 @@ export default function HealthHistory() {
             ) : (
               <div className="space-y-2.5">
                 {history.predictions.map((p) => (
-                  <div key={p.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div key={p.id} className="flex items-center justify-between p-3 rounded-xl bg-[#EAF4FF]/60 border border-[#1557A6]/12">
                     <div>
-                      <p className="text-sm font-semibold text-[#1e3a5f] capitalize">{trTerm(p.prediction_type)} {t('history.assessmentLabel')}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-sm font-semibold text-[#103B70] capitalize">{trTerm(p.prediction_type)} {t('history.assessmentLabel')}</p>
+                      <p className="text-xs text-[#71849A]">
                         {td(p.model_name)} · {p.created_at ? new Date(p.created_at).toLocaleString() : ''}
                       </p>
                     </div>
                     <div className="text-right">
                       <RiskBadge level={p.risk_level} />
-                      <p className="text-xs font-bold text-slate-700 mt-1">{p.probability}%</p>
+                      <p className="text-xs font-bold text-[#103B70] mt-1">{p.probability}%</p>
                     </div>
                   </div>
                 ))}
@@ -212,10 +212,10 @@ export default function HealthHistory() {
             ) : (
               <div className="space-y-2.5">
                 {history.health_records.map((r) => (
-                  <div key={r.id} className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                  <div key={r.id} className="p-3 rounded-xl bg-[#EAF4FF]/60 border border-[#1557A6]/12 text-xs">
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-semibold text-[#1e3a5f] uppercase">{trTerm(r.source)}</span>
-                      <span className="text-slate-400">{r.recorded_at ? new Date(r.recorded_at).toLocaleString() : ''}</span>
+                      <span className="font-semibold text-[#103B70] uppercase">{trTerm(r.source)}</span>
+                      <span className="text-[#71849A]">{r.recorded_at ? new Date(r.recorded_at).toLocaleString() : ''}</span>
                     </div>
                     <div className="flex flex-wrap gap-3 text-slate-700">
                       {r.glucose != null && (

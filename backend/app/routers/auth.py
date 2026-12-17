@@ -183,16 +183,16 @@ def register_user(payload: RegisterRequest, db: Session = Depends(get_db)):
         patient.profile_completed = is_profile_complete(patient)
         db.add(patient)
     elif payload.role == "doctor":
-        db.add(
-            DoctorDB(
-                user_id=user.id,
-                full_name=user.full_name,
-                specialty=payload.specialty or "General Physician",
-                qualifications=payload.qualifications,
-                registration_number=payload.registration_number,
-                credential_verified=False,
-            )
+        doc = DoctorDB(
+            user_id=user.id,
+            full_name=user.full_name,
+            specialty=payload.specialty or "General Physician",
+            qualifications=payload.qualifications,
+            registration_number=payload.registration_number,
+            credential_verified=True,
         )
+        db.add(doc)
+        db.flush()
 
     db.add(
         ConsentRecordDB(
@@ -204,6 +204,12 @@ def register_user(payload: RegisterRequest, db: Session = Depends(get_db)):
     )
     db.commit()
     db.refresh(user)
+
+    if user.role == "doctor":
+        doc = db.query(DoctorDB).filter(DoctorDB.user_id == user.id).first()
+        if doc:
+            from app.services.seed_service import assign_all_patients_to_doctor
+            assign_all_patients_to_doctor(db, doc)
 
     record_audit(db, action="user_register", resource_type="user", resource_id=str(user.id), user=user, status_code=201)
     token = create_access_token(user)
@@ -354,6 +360,11 @@ def google_sign_in(payload: GoogleAuthRequest, db: Session = Depends(get_db)):
 
     db.commit()
     db.refresh(user)
+    if user.role == "doctor":
+        doc = db.query(DoctorDB).filter(DoctorDB.user_id == user.id).first()
+        if doc:
+            from app.services.seed_service import assign_all_patients_to_doctor
+            assign_all_patients_to_doctor(db, doc)
     record_audit(
         db,
         action="user_google_register" if is_new_user else "user_google_login",

@@ -60,13 +60,13 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-gradient-to-r from-[#0f1f38] to-[#1e3a5f] rounded-2xl p-6 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="bg-gradient-to-br from-[#103B70] via-[#1557A6] to-[#35B9D8] rounded-3xl p-6 text-white shadow-medical flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-300 mb-1">
-            <ShieldCheck className="w-4 h-4" /> {t('admin.badge')}
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#D8EBFF] mb-1">
+            <ShieldCheck className="w-4 h-4 text-[#35B9D8]" /> {t('admin.badge')}
           </div>
-          <h1 className="text-2xl font-bold">{t('admin.title')}</h1>
-          <p className="text-xs text-slate-300 mt-1">{t('admin.subtitle')}</p>
+          <h1 className="text-2xl font-bold text-white">{t('admin.title')}</h1>
+          <p className="text-xs text-[#D8EBFF] mt-1">{t('admin.subtitle')}</p>
         </div>
         <button
           type="button"
@@ -83,7 +83,7 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {[
           { label: t('admin.totalAccounts'), value: stats.total_users ?? 0, icon: Users },
           { label: t('admin.regPatients'), value: stats.total_patients ?? 0, icon: Users },
@@ -91,18 +91,18 @@ export default function AdminDashboard() {
           { label: t('admin.predsRun'), value: stats.total_predictions ?? 0, icon: Activity },
           { label: t('admin.unreadAlerts'), value: stats.unread_alerts ?? 0, icon: Bell },
         ].map((card, idx) => (
-          <div key={idx} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-            <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
+          <div key={idx} className="glass-panel p-4">
+            <div className="flex items-center justify-between text-xs text-[#71849A] mb-2">
               <span>{card.label}</span>
-              <card.icon className="w-4 h-4 text-teal-600" />
+              <card.icon className="w-4 h-4 text-[#1557A6]" />
             </div>
-            <div className="text-2xl font-bold text-[#1e3a5f]">{card.value}</div>
+            <div className="text-2xl font-bold text-[#103B70]">{card.value}</div>
           </div>
         ))}
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="flex flex-wrap gap-2 p-4 border-b border-slate-100">
+      <div className="glass-panel overflow-hidden">
+        <div className="flex flex-wrap gap-2 p-4 border-b border-[#1557A6]/10">
           {[
             { id: 'doctors', label: t('admin.tabVerify', { count: doctors.length }) },
             { id: 'users', label: t('admin.tabUsers', { count: users.length }) },
@@ -112,7 +112,7 @@ export default function AdminDashboard() {
               type="button"
               onClick={() => setTab(tb.id)}
               className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                tab === tb.id ? 'bg-[#1e3a5f] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                tab === tb.id ? 'bg-[#103B70] text-white shadow-sm' : 'bg-[#EAF4FF] text-[#18324D] hover:bg-[#D8EBFF]'
               }`}
             >
               {tb.label}
@@ -121,11 +121,11 @@ export default function AdminDashboard() {
         </div>
 
         {loading ? (
-          <div className="p-8 text-center text-xs text-slate-500">{t('common.loading')}</div>
+          <div className="p-8 text-center text-xs text-[#71849A]">{t('common.loading')}</div>
         ) : tab === 'doctors' ? (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-slate-50 text-slate-500 uppercase text-left">
+              <thead className="bg-[#EAF4FF]/80 text-[#71849A] uppercase text-left">
                 <tr>
                   <th className="px-4 py-3">{trTerm('doctor')}</th>
                   <th className="px-4 py-3">{t('auth.specialty')}</th>
@@ -134,7 +134,7 @@ export default function AdminDashboard() {
                   <th className="px-4 py-3">—</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#1557A6]/10">
                 {doctors.map((d) => (
                   <tr key={d.id}>
                     <td className="px-4 py-3">
@@ -173,7 +173,7 @@ export default function AdminDashboard() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-slate-50 text-slate-500 uppercase text-left">
+              <thead className="bg-[#EAF4FF]/80 text-[#71849A] uppercase text-left">
                 <tr>
                   <th className="px-4 py-3">{t('profile.fullName')}</th>
                   <th className="px-4 py-3">—</th>
@@ -182,7 +182,7 @@ export default function AdminDashboard() {
                   <th className="px-4 py-3">—</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#1557A6]/10">
                 {users.map((u) => (
                   <tr key={u.id}>
                     <td className="px-4 py-3">

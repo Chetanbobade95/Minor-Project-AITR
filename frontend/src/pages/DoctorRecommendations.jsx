@@ -276,21 +276,21 @@ export default function DoctorRecommendations() {
   return (
     <div className="space-y-6 pb-10 animate-fade-in">
       {/* Page Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="glass-panel p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#1e3a5f] flex items-center gap-2.5">
-            <span className="w-1 h-7 bg-teal-500 rounded-full" />
+          <h1 className="text-2xl font-bold text-[#103B70] flex items-center gap-2.5">
+            <span className="w-1.5 h-7 bg-[#35B9D8] rounded-full" />
             {t('doctors.title')}
           </h1>
-          <p className="text-sm text-slate-500 mt-1 ml-3">
+          <p className="text-sm text-[#71849A] mt-1 ml-4">
             {t('doctors.subtitle')}
           </p>
         </div>
 
         {/* Directory Provider Mode Switcher */}
-        <div className="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-xl p-1.5 shadow-sm">
-          <span className="text-xs font-semibold text-slate-500 px-2 flex items-center gap-1">
-            <Database className="w-3.5 h-3.5 text-teal-600" />
+        <div className="flex flex-wrap items-center gap-2 bg-[#EAF4FF]/80 border border-[#D8EBFF] rounded-full p-1">
+          <span className="text-xs font-semibold text-[#71849A] px-2 flex items-center gap-1">
+            <Database className="w-3.5 h-3.5 text-[#1557A6]" />
             {isHindi ? 'स्रोत:' : 'Directory:'}
           </span>
           {[
@@ -302,10 +302,10 @@ export default function DoctorRecommendations() {
               key={m.id}
               type="button"
               onClick={() => setProviderMode(m.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
                 providerMode === m.id
-                  ? 'bg-[#1e3a5f] text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100'
+                  ? 'bg-[#1557A6] text-white shadow-sm'
+                  : 'text-[#71849A] hover:text-[#103B70] hover:bg-white/80'
               }`}
             >
               {m.label}
@@ -432,14 +432,14 @@ export default function DoctorRecommendations() {
       </div>
 
       {/* Risk-Based Recommendation Context Card */}
-      <div className="bg-white rounded-2xl shadow-card border border-slate-100 p-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+      <div className="glass-panel p-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#1557A6]/10">
           <div>
-            <h2 className="text-base font-bold text-[#1e3a5f] flex items-center gap-2">
-              <Stethoscope className="w-5 h-5 text-teal-600" />
+            <h2 className="text-base font-bold text-[#103B70] flex items-center gap-2">
+              <Stethoscope className="w-5 h-5 text-[#1557A6]" />
               {isHindi ? 'जोखिम आधारित विशेषज्ञ मिलान' : 'Risk-Based Specialist Matching'}
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#71849A] mt-0.5">
               {isHindi ? 'आपके मधुमेह और हृदय रोग जोखिम आकलन से स्वतः जुड़ा हुआ' : 'Automatically linked to Diabetes and Cardiovascular risk assessments'}
             </p>
           </div>
@@ -447,14 +447,14 @@ export default function DoctorRecommendations() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               to="/app/predict/diabetes"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 text-xs font-semibold border border-teal-200 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EAF4FF] text-[#1557A6] hover:bg-[#D8EBFF] text-xs font-semibold border border-[#35B9D8]/30 transition-colors"
             >
               <Activity className="w-3.5 h-3.5" />
               {t('nav.diabetesPrediction')}
             </Link>
             <Link
               to="/app/predict/cardiovascular"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold border border-rose-200 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold border border-rose-200 transition-colors"
             >
               <Heart className="w-3.5 h-3.5" />
               {t('nav.cardiovascularRisk')}
@@ -465,38 +465,38 @@ export default function DoctorRecommendations() {
         <div className="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4 items-center">
           {/* Active Risk Badges */}
           <div className="flex flex-wrap gap-3">
-            <div className="flex-1 min-w-[140px] rounded-xl bg-slate-50 border border-slate-200 p-3">
-              <p className="text-[11px] font-semibold text-slate-500 uppercase">{t('patientDash.diabetesRisk')}</p>
+            <div className="flex-1 min-w-[140px] rounded-xl bg-white/75 border border-[#1557A6]/12 p-3">
+              <p className="text-[11px] font-semibold text-[#71849A] uppercase">{t('patientDash.diabetesRisk')}</p>
               <div className="mt-1.5">
                 {activeDiabetesRisk ? (
                   <RiskBadge level={activeDiabetesRisk} />
                 ) : (
-                  <span className="text-xs text-slate-400 font-medium">{isHindi ? 'आकलन नहीं हुआ' : 'Not Assessed'}</span>
+                  <span className="text-xs text-[#71849A] font-medium">{isHindi ? 'आकलन नहीं हुआ' : 'Not Assessed'}</span>
                 )}
               </div>
             </div>
 
-            <div className="flex-1 min-w-[140px] rounded-xl bg-slate-50 border border-slate-200 p-3">
-              <p className="text-[11px] font-semibold text-slate-500 uppercase">{t('patientDash.cardioRisk')}</p>
+            <div className="flex-1 min-w-[140px] rounded-xl bg-white/75 border border-[#1557A6]/12 p-3">
+              <p className="text-[11px] font-semibold text-[#71849A] uppercase">{t('patientDash.cardioRisk')}</p>
               <div className="mt-1.5">
                 {activeCvRisk ? (
                   <RiskBadge level={activeCvRisk} />
                 ) : (
-                  <span className="text-xs text-slate-400 font-medium">{isHindi ? 'आकलन नहीं हुआ' : 'Not Assessed'}</span>
+                  <span className="text-xs text-[#71849A] font-medium">{isHindi ? 'आकलन नहीं हुआ' : 'Not Assessed'}</span>
                 )}
               </div>
             </div>
           </div>
 
           {/* Recommended Specialties Summary */}
-          <div className="lg:col-span-2 rounded-xl bg-teal-50/50 border border-teal-200/80 p-3.5">
-            <p className="text-xs text-slate-700 leading-relaxed">{td(recommendation.summary)}</p>
+          <div className="lg:col-span-2 rounded-xl bg-[#EAF4FF]/80 border border-[#35B9D8]/30 p-3.5">
+            <p className="text-xs text-[#18324D] leading-relaxed">{td(recommendation.summary)}</p>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-[#1e3a5f]">{isHindi ? 'सुझाए गए विशेषज्ञ:' : 'Recommended Specialists:'}</span>
+              <span className="text-xs font-semibold text-[#103B70]">{isHindi ? 'सुझाए गए विशेषज्ञ:' : 'Recommended Specialists:'}</span>
               {recommendation.specialties.map((s) => (
                 <span
                   key={s}
-                  className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1e3a5f] text-white"
+                  className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#103B70] text-white"
                 >
                   {trTerm(s)}
                 </span>
@@ -547,15 +547,15 @@ export default function DoctorRecommendations() {
       />
 
       {/* Filters & Search Bar */}
-      <div className="bg-white rounded-2xl shadow-card border border-slate-100 p-5">
+      <div className="glass-panel p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 className="text-sm font-bold text-[#1e3a5f] flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4 text-teal-600" />
+          <h2 className="text-sm font-bold text-[#103B70] flex items-center gap-2">
+            <SlidersHorizontal className="w-4 h-4 text-[#1557A6]" />
             {isHindi ? 'नज़दीकी विशेषज्ञ फ़िल्टर व खोज' : 'Filter & Refine Nearby Specialists'}
           </h2>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
+          <div className="flex items-center gap-2 text-xs text-[#71849A]">
             <span>
-              {isHindi ? 'दिखाए जा रहे परिणाम:' : 'Showing'} <strong className="text-[#1e3a5f]">{filteredDoctors.length}</strong> {!isHindi ? 'result(s)' : ''}
+              {isHindi ? 'दिखाए जा रहे परिणाम:' : 'Showing'} <strong className="text-[#103B70]">{filteredDoctors.length}</strong> {!isHindi ? 'result(s)' : ''}
             </span>
             {patientLocation && (
               <button
@@ -663,8 +663,8 @@ export default function DoctorRecommendations() {
                 onClick={() => setAvailabilityFilter(opt.id)}
                 className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
                   availabilityFilter === opt.id
-                    ? 'bg-teal-600 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-[#1557A6] text-white'
+                    : 'bg-[#EAF4FF] text-[#18324D] hover:bg-[#D8EBFF]'
                 }`}
               >
                 {opt.label}
@@ -709,14 +709,14 @@ export default function DoctorRecommendations() {
         {/* Right: Doctor Recommendation Cards */}
         <div className="xl:col-span-6 space-y-4">
           {!patientLocation && (
-            <div className="bg-white rounded-2xl shadow-card border border-slate-100 p-10 text-center">
-              <div className="w-16 h-16 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-4">
+            <div className="glass-panel p-10 text-center">
+              <div className="w-16 h-16 rounded-2xl bg-[#EAF4FF] text-[#1557A6] flex items-center justify-center mx-auto mb-4">
                 <MapPin className="w-8 h-8" />
               </div>
-              <h3 className="text-base font-bold text-[#1e3a5f]">
+              <h3 className="text-base font-bold text-[#103B70]">
                 {isHindi ? 'नज़दीकी विशेषज्ञ खोजने के लिए अपना स्थान चुनें' : 'Set Your Location to Find Nearby Specialists'}
               </h3>
-              <p className="text-xs text-slate-500 mt-1.5 max-w-md mx-auto leading-relaxed">
+              <p className="text-xs text-[#71849A] mt-1.5 max-w-md mx-auto leading-relaxed">
                 {isHindi
                   ? `नज़दीकी क्लीनिक और विशेषज्ञ डॉक्टर खोजने के लिए ऊपर "${t('doctors.useGps')}" दबाएं या शहर और पिन कोड दर्ज करें।`
                   : <>Click <strong>Use My Current Location</strong> (with your permission) or enter a City and PIN code above to search for nearby{' '}
@@ -728,16 +728,16 @@ export default function DoctorRecommendations() {
           )}
 
           {patientLocation && searchLoading && (
-            <div className="bg-white rounded-2xl shadow-card border border-slate-100 p-8">
+            <div className="glass-panel p-8">
               <LoadingSpinner message={isHindi ? 'नज़दीकी क्लीनिक और विशेषज्ञ खोजे जा रहे हैं...' : 'Searching nearby clinics and specialists...'} />
             </div>
           )}
 
           {patientLocation && !searchLoading && filteredDoctors.length === 0 && (
-            <div className="bg-white rounded-2xl shadow-card border border-slate-100 p-10 text-center">
-              <Stethoscope className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-slate-700">{isHindi ? 'कोई मेल खाने वाला डॉक्टर नहीं मिला' : 'No Matching Providers Found'}</h3>
-              <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+            <div className="glass-panel p-10 text-center">
+              <Stethoscope className="w-10 h-10 text-[#71849A]/50 mx-auto mb-3" />
+              <h3 className="text-base font-bold text-[#103B70]">{isHindi ? 'कोई मेल खाने वाला डॉक्टर नहीं मिला' : 'No Matching Providers Found'}</h3>
+              <p className="text-xs text-[#71849A] mt-1 max-w-sm mx-auto">
                 {isHindi ? 'खोज दायरा बढ़ाकर 20 या 50 किमी करें या फ़िल्टर रीसेट करें।' : 'Try expanding your search radius to 20 km or 50 km, clearing rating/availability filters, or selecting “All Specialties”.'}
               </p>
               <button
@@ -750,7 +750,7 @@ export default function DoctorRecommendations() {
                   setAvailabilityFilter('All')
                   setRadiusKm(50)
                 }}
-                className="mt-4 px-4 py-2 rounded-lg bg-[#1e3a5f] text-white text-xs font-semibold hover:bg-teal-700 transition-colors"
+                className="btn-primary mt-4 text-xs py-2 px-4"
               >
                 {isHindi ? 'फ़िल्टर रीसेट कर दायरा 50 किमी करें' : 'Reset Filters & Expand to 50 km'}
               </button>

@@ -2,6 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --mp-primary: #1557A6;
+  --mp-navy: #103B70;
+  --mp-bg: #EAF4FF;
+  --mp-light: #D8EBFF;
+  --mp-cyan: #35B9D8;
+  --mp-white: #FFFFFF;
+  --mp-text: #18324D;
+  --mp-secondary: #71849A;
+  --mp-success: #22A77A;
+  --mp-moderate: #F0A83C;
+  --mp-high: #E65353;
+}
+
 @layer base {
   * {
     box-sizing: border-box;
@@ -15,12 +29,16 @@
 
   body {
     font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
-    @apply bg-slate-50 text-slate-800 antialiased;
+    color: #18324D;
+    background: radial-gradient(circle at 12% 8%, rgba(53, 185, 216, 0.18), transparent 36%),
+                radial-gradient(circle at 88% 12%, rgba(21, 87, 166, 0.14), transparent 38%),
+                linear-gradient(155deg, #EAF4FF 0%, #D8EBFF 55%, #F2F8FF 100%) fixed;
+    @apply antialiased min-h-screen;
   }
 
   html.lang-hi body {
     font-family: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
-    line-height: 1.6;
+    line-height: 1.62;
   }
 
   html.lang-hi button,
@@ -28,7 +46,7 @@
   html.lang-hi label,
   html.lang-hi th,
   html.lang-hi td {
-    line-height: 1.45;
+    line-height: 1.48;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -37,164 +55,195 @@
 }
 
 @layer components {
+  /* Glassmorphic SaaS Surfaces */
+  .glass-panel {
+    @apply bg-white/80 backdrop-blur-xl rounded-3xl border border-white/90 shadow-glass
+           transition-all duration-200;
+  }
+
+  .glass-card-soft {
+    @apply bg-[#EAF4FF]/70 backdrop-blur-md rounded-2xl border border-[#D8EBFF] shadow-card;
+  }
+
+  .glass-pill {
+    @apply bg-white/75 backdrop-blur-md border border-white/90 rounded-full shadow-sm;
+  }
+
   /* Medical Button Variants */
   .btn-primary {
-    @apply inline-flex items-center gap-2 px-6 py-2.5 bg-[#1e3a5f] text-white font-medium rounded-lg
-           hover:bg-[#1a3254] active:scale-95 transition-all duration-200 shadow-sm hover:shadow-md
-           focus:outline-none focus:ring-2 focus:ring-[#1e3a5f] focus:ring-offset-2;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5
+           bg-gradient-to-r from-[#103B70] to-[#1557A6] text-white font-semibold rounded-xl
+           hover:from-[#1557A6] hover:to-[#2274cf] active:scale-[0.98]
+           transition-all duration-200 shadow-sm hover:shadow-md
+           focus:outline-none focus:ring-2 focus:ring-[#35B9D8] focus:ring-offset-2;
+  }
+
+  .btn-cyan {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5
+           bg-gradient-to-r from-[#1557A6] to-[#35B9D8] text-white font-semibold rounded-xl
+           hover:brightness-105 active:scale-[0.98]
+           transition-all duration-200 shadow-sm hover:shadow-md
+           focus:outline-none focus:ring-2 focus:ring-[#35B9D8] focus:ring-offset-2;
   }
 
   .btn-teal {
-    @apply inline-flex items-center gap-2 px-6 py-2.5 bg-teal-600 text-white font-medium rounded-lg
-           hover:bg-teal-700 active:scale-95 transition-all duration-200 shadow-sm hover:shadow-md
-           focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5
+           bg-gradient-to-r from-[#1557A6] to-[#35B9D8] text-white font-semibold rounded-xl
+           hover:from-[#103B70] hover:to-[#249EC0] active:scale-[0.98]
+           transition-all duration-200 shadow-sm hover:shadow-md
+           focus:outline-none focus:ring-2 focus:ring-[#35B9D8] focus:ring-offset-2;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center gap-2 px-6 py-2.5 border-2 border-[#1e3a5f] text-[#1e3a5f] font-medium
-           rounded-lg hover:bg-[#1e3a5f] hover:text-white active:scale-95 transition-all duration-200;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 border-2 border-[#1557A6]
+           text-[#1557A6] bg-white/70 font-semibold rounded-xl hover:bg-[#1557A6] hover:text-white
+           active:scale-[0.98] transition-all duration-200;
   }
 
   .btn-outline {
-    @apply inline-flex items-center gap-2 px-4 py-2 border border-slate-200 text-slate-600 font-medium
-           rounded-lg hover:bg-slate-50 active:scale-95 transition-all duration-200 text-sm;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 border border-[#D8EBFF]
+           bg-white/80 backdrop-blur text-[#18324D] font-medium rounded-xl
+           hover:bg-[#EAF4FF] hover:border-[#35B9D8]/60 active:scale-[0.98] transition-all duration-200 text-sm;
   }
 
   /* Medical Card Variants */
   .medical-card {
-    @apply bg-white rounded-2xl shadow-card border border-slate-100 p-6 transition-shadow hover:shadow-hover;
+    @apply bg-white/85 backdrop-blur-xl rounded-3xl shadow-glass border border-white p-6
+           transition-all duration-200 hover:shadow-hover;
   }
 
   .stat-card {
-    @apply bg-white rounded-2xl shadow-card border border-slate-100 p-5 flex items-start gap-4;
+    @apply bg-white/85 backdrop-blur-xl rounded-3xl shadow-glass border border-white p-5 flex items-start gap-4;
   }
 
   /* Form Inputs */
   .medical-input {
-    @apply w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-sm
-           focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
-           placeholder:text-slate-400 transition-all duration-200;
+    @apply w-full px-4 py-2.5 rounded-xl border border-[#D8EBFF] bg-white/95 text-[#18324D] text-sm
+           focus:outline-none focus:ring-2 focus:ring-[#35B9D8] focus:border-[#1557A6]
+           placeholder:text-[#71849A]/70 transition-all duration-200;
   }
 
   .medical-label {
-    @apply block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide;
+    @apply block text-xs font-semibold text-[#18324D]/80 mb-1.5 uppercase tracking-wide;
   }
 
   .medical-select {
-    @apply w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-sm
-           focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
+    @apply w-full px-4 py-2.5 rounded-xl border border-[#D8EBFF] bg-white/95 text-[#18324D] text-sm
+           focus:outline-none focus:ring-2 focus:ring-[#35B9D8] focus:border-[#1557A6]
            transition-all duration-200 cursor-pointer;
   }
 
-  /* Risk badges */
+  /* Clinical Risk Badges using exact Risk Palette */
   .badge-low {
     @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold
-           bg-emerald-100 text-emerald-700 border border-emerald-200;
+           bg-[#22A77A]/15 text-[#177e5b] border border-[#22A77A]/35;
   }
 
   .badge-moderate {
     @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold
-           bg-amber-100 text-amber-700 border border-amber-200;
+           bg-[#F0A83C]/15 text-[#b57310] border border-[#F0A83C]/40;
   }
 
   .badge-high {
     @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold
-           bg-red-100 text-red-700 border border-red-200;
+           bg-[#E65353]/15 text-[#b93232] border border-[#E65353]/35;
   }
 
   /* Section header */
   .section-title {
-    @apply text-xl font-bold text-[#1e3a5f] mb-1;
+    @apply text-xl font-bold text-[#103B70] mb-1;
   }
 
   .section-subtitle {
-    @apply text-sm text-slate-500;
+    @apply text-sm text-[#71849A];
   }
 
   /* Demo banner */
   .demo-banner {
-    @apply w-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium
-           px-4 py-2 rounded-lg flex items-center gap-2;
+    @apply w-full bg-[#F0A83C]/15 border border-[#F0A83C]/35 text-[#8a5508] text-xs font-medium
+           px-4 py-2.5 rounded-2xl flex items-center gap-2 backdrop-blur-sm;
   }
 
   /* Page header */
   .page-header {
-    @apply mb-6 pb-5 border-b border-slate-100;
+    @apply mb-6 pb-5 border-b border-[#D8EBFF];
   }
 
-  /* Sidebar nav item */
+  /* Nav item */
   .nav-item {
-    @apply flex items-center gap-3 px-3 py-2.5 min-h-[42px] rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer;
+    @apply flex items-center gap-3 px-3.5 py-2.5 min-h-[42px] rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer;
   }
 
   .nav-item-active {
-    @apply bg-[#1e3a5f] text-white shadow-sm;
+    @apply bg-[#1557A6] text-white shadow-sm;
   }
 
   .nav-item-inactive {
-    @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900;
+    @apply text-[#18324D] hover:bg-[#EAF4FF] hover:text-[#1557A6];
   }
 
   /* Alert items */
   .alert-critical {
-    @apply flex items-start gap-3 p-4 rounded-xl bg-red-50 border border-red-200;
+    @apply flex items-start gap-3 p-4 rounded-2xl bg-[#E65353]/10 border border-[#E65353]/30;
   }
 
   .alert-warning {
-    @apply flex items-start gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200;
+    @apply flex items-start gap-3 p-4 rounded-2xl bg-[#F0A83C]/10 border border-[#F0A83C]/30;
   }
 
   .alert-info {
-    @apply flex items-start gap-3 p-4 rounded-xl bg-blue-50 border border-blue-200;
+    @apply flex items-start gap-3 p-4 rounded-2xl bg-[#D8EBFF]/70 border border-[#35B9D8]/30;
   }
 }
 
 @layer utilities {
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
+    scrollbar-color: rgba(21, 87, 166, 0.25) transparent;
   }
   .scrollbar-thin::-webkit-scrollbar {
-    width: 4px;
+    width: 5px;
+    height: 5px;
   }
   .scrollbar-thin::-webkit-scrollbar-track {
     background: transparent;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background-color: #cbd5e1;
-    border-radius: 2px;
+    background-color: rgba(21, 87, 166, 0.25);
+    border-radius: 9999px;
   }
 
   .gradient-navy {
-    background: linear-gradient(135deg, #0f1f38 0%, #1e3a5f 100%);
+    background: linear-gradient(145deg, #103B70 0%, #1557A6 65%, #1d6bc7 100%);
   }
 
   .gradient-teal {
-    background: linear-gradient(135deg, #0d9488 0%, #0891b2 100%);
+    background: linear-gradient(135deg, #1557A6 0%, #35B9D8 100%);
   }
 
   .gradient-blue {
-    background: linear-gradient(135deg, #1e3a5f 0%, #3b82f6 100%);
+    background: linear-gradient(135deg, #103B70 0%, #1557A6 55%, #35B9D8 100%);
   }
 
   .gradient-hero {
-    background: linear-gradient(135deg, #0f1f38 0%, #1e3a5f 50%, #0d4f7c 100%);
+    background: radial-gradient(circle at 80% 20%, rgba(53, 185, 216, 0.32), transparent 45%),
+                linear-gradient(135deg, #0b2952 0%, #103B70 48%, #1557A6 100%);
   }
 
   .text-gradient {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, #38bdf8, #0d9488);
+    background-image: linear-gradient(135deg, #35B9D8, #1557A6);
   }
 
   .glass-card {
-    background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.25);
   }
 
   .animate-fade-in {
-    animation: fadeIn 0.5s ease-in-out;
+    animation: fadeIn 0.45s ease-out;
   }
 
   .animate-slide-up {
@@ -207,16 +256,9 @@
   }
 
   @keyframes slideUp {
-    from { transform: translateY(20px); opacity: 0; }
+    from { transform: translateY(16px); opacity: 0; }
     to { transform: translateY(0); opacity: 1; }
   }
-}
-
-/* Custom scrollbar for sidebar */
-.sidebar-scroll {
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,0.2) transparent;
 }
 
 /* Print styles */
@@ -224,5 +266,5 @@
   .no-print { display: none !important; }
   .print-only { display: block !important; }
   body { background: white !important; }
-  .medical-card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
+  .medical-card, .glass-panel { box-shadow: none !important; border: 1px solid #D8EBFF !important; background: white !important; }
 }

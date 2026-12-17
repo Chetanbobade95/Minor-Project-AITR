@@ -84,16 +84,16 @@ export default function WhatIfSimulator() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-700 mb-1">
-          <Sliders className="w-4 h-4" /> {t('simulator.badge')}
+      <div className="glass-panel p-6">
+        <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1557A6] mb-1">
+          <Sliders className="w-4 h-4 text-[#35B9D8]" /> {t('simulator.badge')}
         </div>
-        <h1 className="text-2xl font-bold text-[#1e3a5f]">{t('simulator.title')}</h1>
-        <p className="text-xs text-slate-500 mt-1">{t('simulator.subtitle')}</p>
+        <h1 className="text-2xl font-bold text-[#103B70]">{t('simulator.title')}</h1>
+        <p className="text-xs text-[#71849A] mt-1">{t('simulator.subtitle')}</p>
       </div>
 
-      <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-start gap-2.5 text-xs text-amber-900">
-        <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+      <div className="rounded-2xl bg-[#F0A83C]/15 border border-[#F0A83C]/40 px-4 py-3 flex items-start gap-2.5 text-xs text-[#18324D] backdrop-blur-sm">
+        <AlertTriangle className="w-4 h-4 text-[#b57310] flex-shrink-0 mt-0.5" />
         <span>
           <strong>{t('simulator.noticeTitle')}</strong> {t('simulator.noticeText')}
         </span>
@@ -111,8 +111,8 @@ export default function WhatIfSimulator() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-          <h2 className="text-sm font-bold text-[#1e3a5f]">{t('simulator.controlsTitle')}</h2>
+        <div className="glass-panel p-5 space-y-4">
+          <h2 className="text-sm font-bold text-[#103B70]">{t('simulator.controlsTitle')}</h2>
 
           <div>
             <label className="medical-label">{t('simulator.scenarioLabel')}</label>
@@ -131,7 +131,7 @@ export default function WhatIfSimulator() {
                   key={m}
                   type="button"
                   onClick={() => setNum('horizon_months', m)}
-                  className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold border ${
+                  className={`py-2 rounded-xl text-xs font-semibold border ${
                     inputs.horizon_months === m
                       ? 'bg-[#1e3a5f] text-white border-[#1e3a5f]'
                       : 'bg-slate-50 text-slate-700 border-slate-200'
@@ -222,8 +222,8 @@ export default function WhatIfSimulator() {
                   const block = simResult[key]
                   if (!block) return null
                   return (
-                    <div key={key} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-                      <h3 className="text-sm font-bold text-[#1e3a5f]">{title}</h3>
+                    <div key={key} className="glass-panel p-5 space-y-3">
+                      <h3 className="text-sm font-bold text-[#103B70]">{title}</h3>
                       <div className="flex items-center justify-between text-xs gap-2">
                         <div>
                           <div className="text-slate-400">{t('simulator.baselineEst')}</div>
@@ -245,23 +245,23 @@ export default function WhatIfSimulator() {
                 })}
               </div>
 
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                <h3 className="text-sm font-bold text-[#1e3a5f] mb-1">
+              <div className="glass-panel p-5">
+                <h3 className="text-sm font-bold text-[#103B70] mb-1">
                   {t('simulator.chartTitle', { months: inputs.horizon_months })}
                 </h3>
-                <p className="text-[11px] text-slate-400 mb-4">{t('simulator.chartSubtitle')}</p>
+                <p className="text-[11px] text-[#71849A] mb-4">{t('simulator.chartSubtitle')}</p>
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={simResult.timeline || []}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                      <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                      <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 11 }} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#D8EBFF" />
+                      <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#71849A' }} />
+                      <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 11, fill: '#71849A' }} />
                       <Tooltip />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Line type="monotone" dataKey="diabetes_baseline" name={t('simulator.diabScenario') + ' (Base)'} stroke="#94a3b8" strokeDasharray="4 4" />
-                      <Line type="monotone" dataKey="diabetes_simulated" name={t('simulator.diabScenario')} stroke="#0d9488" strokeWidth={2.5} />
-                      <Line type="monotone" dataKey="cv_baseline" name={t('simulator.cvScenario') + ' (Base)'} stroke="#cbd5e1" strokeDasharray="4 4" />
-                      <Line type="monotone" dataKey="cv_simulated" name={t('simulator.cvScenario')} stroke="#1e3a5f" strokeWidth={2.5} />
+                      <Line type="monotone" dataKey="diabetes_baseline" name={t('simulator.diabScenario') + ' (Base)'} stroke="#71849A" strokeDasharray="4 4" />
+                      <Line type="monotone" dataKey="diabetes_simulated" name={t('simulator.diabScenario')} stroke="#35B9D8" strokeWidth={2.5} />
+                      <Line type="monotone" dataKey="cv_baseline" name={t('simulator.cvScenario') + ' (Base)'} stroke="#B5D6FA" strokeDasharray="4 4" />
+                      <Line type="monotone" dataKey="cv_simulated" name={t('simulator.cvScenario')} stroke="#1557A6" strokeWidth={2.5} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>

@@ -197,23 +197,23 @@ export default function AlertMonitoring() {
     <div className="space-y-6">
 
       {/* ── Page Header ──────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="glass-panel p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="relative">
-            <div className="p-2 bg-red-100 rounded-xl">
-              <Bell size={24} className="text-red-600" />
+            <div className="p-2.5 bg-[#EAF4FF] border border-[#35B9D8]/30 rounded-2xl">
+              <Bell size={24} className="text-[#1557A6]" />
             </div>
             {unreadAlertCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white leading-none">
+              <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#E65353] text-[10px] font-bold text-white leading-none">
                 {unreadAlertCount}
               </span>
             )}
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-800">
+            <h1 className="text-2xl font-bold text-[#103B70]">
               {isPatient ? t('alerts.patientTitle') : t('alerts.clinicianTitle')}
             </h1>
-            <p className="text-sm text-slate-500 mt-0.5">
+            <p className="text-sm text-[#71849A] mt-0.5">
               {isPatient ? t('alerts.patientSubtitle') : t('alerts.clinicianSubtitle')}
             </p>
           </div>
@@ -226,13 +226,13 @@ export default function AlertMonitoring() {
               await refreshAlerts?.()
               setRefreshing(false)
             }}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 transition-colors"
+            className="btn-outline text-xs py-2 px-3"
           >
             <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} /> {t('alerts.refreshAlerts')}
           </button>
           <button
             onClick={handleMarkAllRead}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors"
+            className="btn-primary text-xs py-2 px-3"
           >
             <CheckCircle size={14} /> {t('alerts.markAllRead')}
           </button>
@@ -261,7 +261,7 @@ export default function AlertMonitoring() {
       </div>
 
       {/* ── Filter Bar ───────────────────────────────────────────── */}
-      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+      <div className="glass-panel p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex items-center gap-1 text-xs font-semibold text-slate-500 uppercase tracking-wide mr-1">
             <Filter size={12} /> {t('alerts.typeLabel')}
@@ -313,7 +313,7 @@ export default function AlertMonitoring() {
       {/* ── Alerts List ──────────────────────────────────────────── */}
       <div className="space-y-3">
         {visibleAlerts.length === 0 ? (
-          <div className="text-center py-14 bg-white rounded-xl border border-slate-200">
+          <div className="glass-panel text-center py-14">
             <CheckCircle size={40} className="mx-auto text-emerald-400 mb-3" />
             <p className="font-semibold text-slate-700">{t('alerts.noMatchTitle')}</p>
             <p className="text-sm text-slate-400 mt-1">{t('alerts.noMatchDesc')}</p>
@@ -398,11 +398,11 @@ export default function AlertMonitoring() {
           <span className="ml-auto text-xs text-slate-400 font-medium">{t('alerts.patientsCount', { count: highRiskPatients.length })}</span>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="glass-panel overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-slate-800 text-white">
+                <tr className="bg-[#103B70] text-white">
                   <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide">{t('alerts.patientCol')}</th>
                   <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide">{t('alerts.ageCol')}</th>
                   <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide">{t('alerts.diabCol')}</th>
@@ -500,7 +500,7 @@ export default function AlertMonitoring() {
           <h2 className="text-base font-bold text-slate-800">{t('alerts.notifSettingsTitle')}</h2>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
+        <div className="glass-panel divide-y divide-[#1557A6]/10 overflow-hidden">
           {notifSettings.map(setting => (
             <div key={setting.id} className="flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors">
               <div className="flex-1 min-w-0 mr-4">

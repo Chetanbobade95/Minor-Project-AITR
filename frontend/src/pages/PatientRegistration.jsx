@@ -60,15 +60,15 @@ const REQUIRED_FIELDS = ['patientId', 'name', 'age', 'gender', 'height', 'weight
 
 // ─── Section Header ───────────────────────────────────────────────────────────
 
-function SectionHeader({ icon: Icon, title, subtitle, color = 'text-[#1e3a5f]' }) {
+function SectionHeader({ icon: Icon, title, subtitle, color = 'text-[#103B70]' }) {
   return (
-    <div className="flex items-center gap-3 mb-5 pb-3 border-b border-slate-100">
-      <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center flex-shrink-0">
+    <div className="flex items-center gap-3 mb-5 pb-3 border-b border-[#1557A6]/10">
+      <div className="w-9 h-9 rounded-xl bg-[#EAF4FF] border border-[#35B9D8]/25 flex items-center justify-center flex-shrink-0">
         <Icon size={18} className={color} />
       </div>
       <div>
         <h3 className={`text-sm font-bold uppercase tracking-wider ${color}`}>{title}</h3>
-        {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
+        {subtitle && <p className="text-xs text-[#71849A] mt-0.5">{subtitle}</p>}
       </div>
     </div>
   )
@@ -284,11 +284,11 @@ export default function PatientRegistration() {
   return (
     <div className="max-w-6xl mx-auto px-4 py-6 animate-fade-in">
       {/* Page Header */}
-      <div className="page-header">
-        <div className="flex items-center gap-2 text-xs text-slate-400 mb-2">
+      <div className="glass-panel p-5 page-header">
+        <div className="flex items-center gap-2 text-xs text-[#71849A] mb-2">
           <span>{t('nav.dashboard')}</span>
           <ChevronRight size={12} />
-          <span className="text-[#1e3a5f] font-semibold">{isHindi ? 'मरीज पंजीकरण' : 'Patient Registration'}</span>
+          <span className="text-[#103B70] font-semibold">{isHindi ? 'मरीज पंजीकरण' : 'Patient Registration'}</span>
         </div>
         <h1 className="section-title text-2xl">{isHindi ? 'नया मरीज पंजीकरण' : 'New Patient Registration'}</h1>
         <p className="section-subtitle">
@@ -330,7 +330,7 @@ export default function PatientRegistration() {
               icon={User}
               title={isHindi ? 'व्यक्तिगत जानकारी' : 'Personal Information'}
               subtitle={isHindi ? 'मरीज की मूल जनसांख्यिकीय जानकारी' : 'Basic demographic details of the patient'}
-              color="text-[#1e3a5f]"
+              color="text-[#103B70]"
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -694,7 +694,7 @@ export default function PatientRegistration() {
             <button
               type="submit"
               disabled={submitting}
-              className="btn-teal flex-1 justify-center py-3 text-sm font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
+              className="btn-primary flex-1 justify-center py-3 text-sm font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {submitting ? (
                 <>

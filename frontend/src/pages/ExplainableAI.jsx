@@ -14,8 +14,8 @@ function ExplainCard({ data, title, globalList, isDoctorOrAdmin = false }) {
 
   if (!data) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-3">
-        <h2 className="text-base font-bold text-[#1e3a5f]">{title}</h2>
+      <div className="glass-panel p-6 text-center space-y-3">
+        <h2 className="text-base font-bold text-[#103B70]">{title}</h2>
         <p className="text-xs text-slate-500">
           {isDoctorOrAdmin
             ? (isHindi
@@ -42,24 +42,24 @@ function ExplainCard({ data, title, globalList, isDoctorOrAdmin = false }) {
   }))
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+    <div className="glass-panel p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAF4FF] pb-4">
         <div>
-          <h2 className="text-lg font-bold text-[#1e3a5f]">{title}</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h2 className="text-lg font-bold text-[#103B70]">{title}</h2>
+          <p className="text-xs text-[#71849A] mt-0.5">
             {td(data.model_name)} ({data.model_version}) · {data.assessed_at?.slice(0, 16).replace('T', ' ')} UTC
           </p>
         </div>
         <div className="flex items-center gap-2.5">
           <RiskBadge level={data.risk_level} />
-          <span className="text-xl font-extrabold text-[#1e3a5f]">{data.probability}%</span>
+          <span className="text-xl font-extrabold text-[#103B70]">{data.probability}%</span>
         </div>
       </div>
 
       {/* Plain-Language 5-Point Explanation */}
-      <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2.5 text-xs text-slate-700">
-        <div className="font-bold text-[#1e3a5f] flex items-center gap-1.5">
-          <Info className="w-4 h-4 text-teal-600" /> {t('explainable.summaryHeader')}
+      <div className="rounded-2xl bg-[#EAF4FF]/70 border border-[#D8EBFF] p-4 space-y-2.5 text-xs text-[#18324D]">
+        <div className="font-bold text-[#103B70] flex items-center gap-1.5">
+          <Info className="w-4 h-4 text-[#35B9D8]" /> {t('explainable.summaryHeader')}
         </div>
         <p className="leading-relaxed">
           <strong>{t('explainable.point12')}</strong> {td(data.summary_text) || '—'}
@@ -101,7 +101,7 @@ function ExplainCard({ data, title, globalList, isDoctorOrAdmin = false }) {
               <Tooltip formatter={(val) => [`${val > 0 ? '+' : ''}${Number(val).toFixed(4)}`, 'SHAP']} />
               <Bar dataKey="shap" radius={[4, 4, 4, 4]}>
                 {chartData.map((entry, idx) => (
-                  <Cell key={idx} fill={entry.shap >= 0 ? '#e11d48' : '#0d9488'} />
+                  <Cell key={idx} fill={entry.shap >= 0 ? '#E65353' : '#22A77A'} />
                 ))}
               </Bar>
             </BarChart>
@@ -164,13 +164,13 @@ export default function ExplainableAI() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="glass-panel p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-700 mb-1">
-            <Brain className="w-4 h-4" /> {t('explainable.badge')}
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1557A6] mb-1">
+            <Brain className="w-4 h-4 text-[#35B9D8]" /> {t('explainable.badge')}
           </div>
-          <h1 className="text-2xl font-bold text-[#1e3a5f]">{t('explainable.title')}</h1>
-          <p className="text-xs text-slate-500 mt-1">{t('explainable.subtitle')}</p>
+          <h1 className="text-2xl font-bold text-[#103B70]">{t('explainable.title')}</h1>
+          <p className="text-xs text-[#71849A] mt-1">{t('explainable.subtitle')}</p>
         </div>
 
         {isDoctorOrAdmin && patients.length > 0 && (

@@ -1,8 +1,12 @@
 """
-Idempotent clinical directory & cohort seeder.
-Safely ensures at least 12 verified doctors (with clinics & slots) and 52 synthetic
-patients (with health records, predictions, and alerts) exist in the database
-without modifying, overwriting, or deleting any existing records.
+Idempotent clinical directory & two-doctor assignment seeder.
+- Performs a one-time clean reset of legacy/extra doctors (marked in audit_logs as
+  'doctor_directory_two_doc_reset_v1') without touching any patients, health records,
+  predictions, or admin accounts.
+- Provisions up to 2 verified portal doctors from environment variables
+  (MEDIPREDICT_DOCTOR1_EMAIL/PASSWORD and MEDIPREDICT_DOCTOR2_EMAIL/PASSWORD) if configured.
+- Ensures at least 52 synthetic patients exist (preserving all existing IDs).
+- Assigns all existing patients to all active portal doctors so both doctors see every patient.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -23,24 +27,12 @@ from app.database import (
     DoctorAvailabilityDB,
     AppointmentDB,
     ConsentRecordDB,
+    AuditLogDB,
 )
 from app.services.patient_service import generate_next_patient_id
 from app.utils.security import hash_password
 
-SEEDED_DOCTORS = [
-    ("Dr. Ananya Deshmukh", "ananya.deshmukh@medipredict.clinic", "Cardiologist", "MD, DM (Cardiology)", "MPMC-44102", 800.0, "Apollo MedHeart Clinic", "AB Road, Vijay Nagar", "Indore", "452010", 22.7533, 75.8937, "+91-731-4011201"),
-    ("Dr. Rajeshwar Kulkarni", "rajeshwar.kulkarni@medipredict.clinic", "Diabetologist", "MD, Fellowship Diabetology", "MPMC-38914", 650.0, "Central Endocrine & Sugar Care", "MG Road, New Palasia", "Indore", "452001", 22.7244, 75.8839, "+91-731-4022302"),
-    ("Dr. Meera Iyer", "meera.iyer@medipredict.clinic", "Endocrinologist", "MD, DM (Endocrinology)", "MCI-51209", 900.0, "Sahyadri Metabolic Centre", "Bhanwarkuan Main Road", "Indore", "452014", 22.6922, 75.8676, "+91-731-4033403"),
-    ("Dr. Siddharth Malhotra", "siddharth.malhotra@medipredict.clinic", "Cardiologist", "MBBS, MD, FACC", "DMC-60118", 950.0, "Metro Heart & Vascular Clinic", "Arera Colony, E-4", "Bhopal", "462016", 23.2156, 77.4304, "+91-755-4044504"),
-    ("Dr. Kavita Joshi", "kavita.joshi@medipredict.clinic", "General Physician", "MBBS, MD (Internal Medicine)", "MPMC-29415", 500.0, "Narmada Primary Care Clinic", "Geeta Bhawan Square", "Indore", "452001", 22.7177, 75.8898, "+91-731-4055605"),
-    ("Dr. Arvind Narayanan", "arvind.narayanan@medipredict.clinic", "Cardiologist", "MD, DM (Cardiology)", "MMC-74521", 1100.0, "Bandra Cardiac Specialty", "Linking Road, Bandra West", "Mumbai", "400050", 19.0607, 72.8362, "+91-22-4066706"),
-    ("Dr. Priya Venkataraman", "priya.venkat@medipredict.clinic", "Endocrinologist", "MD, DM (Endocrinology)", "KMC-81240", 850.0, "Indiranagar Endocrine Hub", "100 Feet Road, Indiranagar", "Bengaluru", "560038", 12.9784, 77.6408, "+91-80-4077807"),
-    ("Dr.Harshvardhan Rathore", "harsh.rathore@medipredict.clinic", "Diabetologist", "MBBS, Dip. Diabetology", "RMC-33910", 600.0, "Pink City Diabetes Clinic", "MI Road, C-Scheme", "Jaipur", "302001", 26.9124, 75.7873, "+91-141-4088908"),
-    ("Dr. Nidhi Chaturvedi", "nidhi.chaturvedi@medipredict.clinic", "General Physician", "MBBS, DNB (Family Medicine)", "DMC-68302", 550.0, "South Delhi Preventive Care", "Green Park Extension", "New Delhi", "110016", 28.5597, 77.2068, "+91-11-4099009"),
-    ("Dr. Vivek Deshpande", "vivek.deshpande@medipredict.clinic", "Cardiologist", "MD, DM (Cardiology)", "MMC-59044", 850.0, "Deccan Heart Institute", "FC Road, Shivajinagar", "Pune", "411004", 18.5289, 73.8414, "+91-20-4100110"),
-    ("Dr. Sunita Reddy", "sunita.reddy@medipredict.clinic", "Diabetologist", "MD (Medicine), PGDD", "TSMC-48219", 700.0, "Jubilee Metabolic Wellness", "Road No. 36, Jubilee Hills", "Hyderabad", "500033", 17.4326, 78.4071, "+91-40-4111211"),
-    ("Dr. Kunal Shah", "kunal.shah@medipredict.clinic", "Endocrinologist", "MD, DM (Endocrinology)", "GMC-52781", 750.0, "Sabarmati Hormone & Sugar Care", "CG Road, Navrangpura", "Ahmedabad", "380009", 23.0300, 72.5590, "+91-79-4122312"),
-]
+RESET_MARKER_ACTION = "doctor_directory_two_doc_reset_v1"
 
 FIRST_NAMES_F = [
     "Aarohi", "Aditi", "Anjali", "Bhavna", "Deepika", "Divya", "Gauri", "Ishita",
@@ -62,100 +54,130 @@ LAST_NAMES = [
 CITIES = ["Indore", "Bhopal", "Ujjain", "Dewas", "Pune", "Mumbai", "Jaipur", "Delhi", "Ahmedabad", "Hyderabad"]
 
 
-def _format_doctor_name(raw: str) -> str:
-    return raw.replace("Dr.", "Dr. ").replace("Dr.  ", "Dr. ").strip()
+def _wipe_legacy_doctors_once(db: Session):
+    """Wipe all old/extra doctor records exactly once while preserving all patients and admin."""
+    if db.query(AuditLogDB).filter(AuditLogDB.action == RESET_MARKER_ACTION).first():
+        return
+
+    db.query(AppointmentDB).delete(synchronize_session=False)
+    db.query(DoctorAvailabilityDB).delete(synchronize_session=False)
+    db.query(DoctorDB).delete(synchronize_session=False)
+    db.query(ClinicDB).delete(synchronize_session=False)
+    db.query(UserDB).filter(UserDB.role == "doctor").delete(synchronize_session=False)
+    db.add(
+        AuditLogDB(
+            actor_email="system",
+            action=RESET_MARKER_ACTION,
+            resource_type="doctor",
+            resource_id="all",
+            status_code=200,
+            details="Reset doctor accounts for clean two-doctor workspace.",
+        )
+    )
+    db.commit()
 
 
-def _seed_doctors(db: Session, target_min: int = 12) -> list[DoctorDB]:
-    current_count = db.query(DoctorDB).count()
-    existing_docs = db.query(DoctorDB).all()
-    if current_count >= target_min:
-        return existing_docs
+def _seed_env_two_doctors(db: Session):
+    """Optionally create/sync the 2 portal doctors from environment variables (never hardcoded)."""
+    specs = [
+        {
+            "email": os.getenv("MEDIPREDICT_DOCTOR1_EMAIL", "").strip().lower(),
+            "password": os.getenv("MEDIPREDICT_DOCTOR1_PASSWORD", "").strip(),
+            "name": os.getenv("MEDIPREDICT_DOCTOR1_NAME", "Dr. Ananya Deshmukh").strip(),
+            "specialty": os.getenv("MEDIPREDICT_DOCTOR1_SPECIALTY", "Cardiologist").strip(),
+            "qual": os.getenv("MEDIPREDICT_DOCTOR1_QUAL", "MD, DM (Cardiology)").strip(),
+            "reg": os.getenv("MEDIPREDICT_DOCTOR1_REG", "MPMC-44102").strip(),
+            "clinic": ("Apollo MedHeart Clinic", "AB Road, Vijay Nagar", "Indore", "452010", 22.7533, 75.8937, "+91-731-4011201"),
+            "fee": 800.0,
+        },
+        {
+            "email": os.getenv("MEDIPREDICT_DOCTOR2_EMAIL", "").strip().lower(),
+            "password": os.getenv("MEDIPREDICT_DOCTOR2_PASSWORD", "").strip(),
+            "name": os.getenv("MEDIPREDICT_DOCTOR2_NAME", "Dr. Rajeshwar Kulkarni").strip(),
+            "specialty": os.getenv("MEDIPREDICT_DOCTOR2_SPECIALTY", "Diabetologist").strip(),
+            "qual": os.getenv("MEDIPREDICT_DOCTOR2_QUAL", "MD, Fellowship Diabetology").strip(),
+            "reg": os.getenv("MEDIPREDICT_DOCTOR2_REG", "MPMC-38914").strip(),
+            "clinic": ("Central Endocrine & Sugar Care", "MG Road, New Palasia", "Indore", "452001", 22.7244, 75.8839, "+91-731-4022302"),
+            "fee": 650.0,
+        },
+    ]
 
-    shared_pw_hash = hash_password(secrets.token_urlsafe(24))
+    configured = [s for s in specs if s["email"] and len(s["password"]) >= 6 and not s["password"].startswith(("replace_with_", "change_me_"))]
+    if not configured:
+        return
+
     today = datetime.now(timezone.utc).date()
-
-    for idx, row in enumerate(SEEDED_DOCTORS):
-        if db.query(DoctorDB).count() >= target_min:
-            break
-        raw_name, email, specialty, qual, reg_no, fee, clinic_name, addr, city, pin, lat, lng, phone = row
-        full_name = _format_doctor_name(raw_name)
-        if db.query(UserDB).filter(UserDB.email == email).first():
-            continue
-
-        clinic = db.query(ClinicDB).filter(ClinicDB.name == clinic_name, ClinicDB.city == city).first()
-        if not clinic:
-            clinic = ClinicDB(
-                name=clinic_name,
-                address=addr,
-                city=city,
-                pin_code=pin,
-                lat=lat,
-                lng=lng,
-                phone=phone,
-                source="internal_directory",
-                is_verified=True,
+    for spec in configured:
+        user = db.query(UserDB).filter(UserDB.email == spec["email"]).first()
+        if not user:
+            user = UserDB(
+                email=spec["email"],
+                full_name=spec["name"],
+                hashed_password=hash_password(spec["password"]),
+                role="doctor",
+                preferred_language="en",
+                auth_provider="local",
+                email_verified=True,
+                is_active=True,
             )
-            db.add(clinic)
+            db.add(user)
             db.flush()
 
-        user = UserDB(
-            email=email,
-            full_name=full_name,
-            hashed_password=shared_pw_hash,
-            role="doctor",
-            preferred_language="en",
-            auth_provider="local",
-            email_verified=True,
-            is_active=True,
-        )
-        db.add(user)
-        db.flush()
-
-        doc = DoctorDB(
-            user_id=user.id,
-            clinic_id=clinic.id,
-            full_name=full_name,
-            specialty=specialty,
-            qualifications=qual,
-            registration_number=reg_no,
-            credential_verified=True,
-            consultation_fee=fee,
-            bio=f"Senior {specialty} ({qual}) practicing at {clinic_name}, {city}.",
-        )
-        db.add(doc)
-        db.flush()
-
-        # Add 4 open availability slots across next 4 days
-        slot_hours = [("10:00", "10:30"), ("11:00", "11:30"), ("16:00", "16:30"), ("17:30", "18:00")]
-        for day_offset, (st, et) in enumerate(slot_hours, start=1):
-            slot_date = (today + timedelta(days=day_offset)).strftime("%Y-%m-%d")
-            db.add(
-                DoctorAvailabilityDB(
-                    doctor_id=doc.id,
-                    slot_date=slot_date,
-                    start_time=st,
-                    end_time=et,
-                    is_booked=False,
+        doc = db.query(DoctorDB).filter(DoctorDB.user_id == user.id).first()
+        if not doc:
+            c_name, addr, city, pin, lat, lng, phone = spec["clinic"]
+            clinic = db.query(ClinicDB).filter(ClinicDB.name == c_name, ClinicDB.city == city).first()
+            if not clinic:
+                clinic = ClinicDB(
+                    name=c_name,
+                    address=addr,
+                    city=city,
+                    pin_code=pin,
+                    lat=lat,
+                    lng=lng,
+                    phone=phone,
+                    source="internal_directory",
+                    is_verified=True,
                 )
+                db.add(clinic)
+                db.flush()
+
+            doc = DoctorDB(
+                user_id=user.id,
+                clinic_id=clinic.id,
+                full_name=spec["name"],
+                specialty=spec["specialty"],
+                qualifications=spec["qual"],
+                registration_number=spec["reg"],
+                credential_verified=True,
+                consultation_fee=spec["fee"],
+                bio=f"Senior {spec['specialty']} ({spec['qual']}) at {c_name}, {city}.",
             )
-        existing_docs.append(doc)
+            db.add(doc)
+            db.flush()
+
+            for day_offset, (st, et) in enumerate([("10:00", "10:30"), ("11:00", "11:30"), ("16:00", "16:30"), ("17:30", "18:00")], start=1):
+                slot_date = (today + timedelta(days=day_offset)).strftime("%Y-%m-%d")
+                db.add(
+                    DoctorAvailabilityDB(
+                        doctor_id=doc.id,
+                        slot_date=slot_date,
+                        start_time=st,
+                        end_time=et,
+                        is_booked=False,
+                    )
+                )
 
     db.commit()
-    return db.query(DoctorDB).all()
 
 
-def _seed_patients(db: Session, doctors: list[DoctorDB], target_min: int = 52):
+def _seed_patients(db: Session, target_min: int = 52):
     current_count = db.query(PatientDB).count()
     if current_count >= target_min:
         return
 
     needed = target_min - current_count
     shared_pw_hash = hash_password(secrets.token_urlsafe(24))
-    seeded_doctors = [
-        d for d in doctors
-        if d.user_id and db.query(UserDB).filter(UserDB.id == d.user_id, UserDB.email.like("%@medipredict.clinic")).first()
-    ]
 
     for i in range(needed):
         is_female = (i % 2 == 0)
@@ -315,36 +337,55 @@ def _seed_patients(db: Session, doctors: list[DoctorDB], target_min: int = 52):
                 )
             )
 
-        # Link synthetic patient records ONLY to seeded doctors via appointments (preserves user privacy/isolation)
-        if seeded_doctors and i < 24:
-            target_doc = seeded_doctors[i % len(seeded_doctors)]
-            appt_date = (datetime.now(timezone.utc).date() + timedelta(days=1 + (i % 6))).strftime("%Y-%m-%d")
-            db.add(
-                AppointmentDB(
-                    booking_ref=f"APT-SEED-{pid}-{i:02d}",
-                    patient_id=pid,
-                    user_id=user.id,
-                    doctor_id=target_doc.id,
-                    availability_id=None,
-                    appointment_date=appt_date,
-                    slot_time=f"{10 + (i % 6):02d}:00",
-                    status="confirmed" if i % 2 == 0 else "booked",
-                    reason="Preventive cardiometabolic follow-up",
-                    share_reports_with_doctor=True,
-                )
-            )
-
     db.commit()
 
 
+def assign_all_patients_to_doctor(db: Session, doc: DoctorDB):
+    """Idempotently assign every existing patient to the given doctor with report sharing enabled."""
+    patients = db.query(PatientDB).all()
+    if not patients:
+        return
+    existing_pids = {
+        row[0]
+        for row in db.query(AppointmentDB.patient_id)
+        .filter(AppointmentDB.doctor_id == doc.id)
+        .all()
+    }
+    appt_date = (datetime.now(timezone.utc).date() + timedelta(days=1)).strftime("%Y-%m-%d")
+    added = 0
+    for idx, pat in enumerate(patients):
+        if pat.id in existing_pids:
+            continue
+        db.add(
+            AppointmentDB(
+                booking_ref=f"APT-ASSIGN-D{doc.id}-{pat.id}",
+                patient_id=pat.id,
+                user_id=pat.user_id,
+                doctor_id=doc.id,
+                availability_id=None,
+                appointment_date=appt_date,
+                slot_time=f"{10 + (idx % 6):02d}:00",
+                status="confirmed",
+                reason="Assigned clinical panel follow-up",
+                share_reports_with_doctor=True,
+            )
+        )
+        added += 1
+    if added:
+        db.commit()
+
+
 def ensure_clinical_directory_seeded():
-    """Run idempotent doctor (>=12) and patient (>=52) seeding on startup."""
+    """Run one-time clean doctor reset, optional 2-doctor env seed, >=52 patients seed, and patient-to-doctor assignment."""
     if os.getenv("MEDIPREDICT_DISABLE_DIRECTORY_SEED", "").strip().lower() in ("1", "true", "yes"):
         return
     db = SessionLocal()
     try:
-        doctors = _seed_doctors(db, target_min=12)
-        _seed_patients(db, doctors, target_min=52)
+        _wipe_legacy_doctors_once(db)
+        _seed_env_two_doctors(db)
+        _seed_patients(db, target_min=52)
+        for doc in db.query(DoctorDB).all():
+            assign_all_patients_to_doctor(db, doc)
         print(
             f"[DB] Clinical directory verified: "
             f"{db.query(DoctorDB).count()} doctors, {db.query(PatientDB).count()} patients."

@@ -46,13 +46,13 @@ export default function DoctorPatients() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="glass-panel p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#1e3a5f]">{t('doctorPortal.patientsHeader')}</h1>
-          <p className="text-xs text-slate-500 mt-1">{t('doctorPortal.patientsSubtitle')}</p>
+          <h1 className="text-2xl font-bold text-[#103B70]">{t('doctorPortal.patientsHeader')}</h1>
+          <p className="text-xs text-[#71849A] mt-1">{t('doctorPortal.patientsSubtitle')}</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-xs font-semibold text-teal-800">
-          <ShieldCheck className="w-4 h-4 text-teal-600" /> {t('doctorPortal.consentGated')}
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EAF4FF] border border-[#35B9D8]/30 text-xs font-semibold text-[#103B70]">
+          <ShieldCheck className="w-4 h-4 text-[#1557A6]" /> {t('doctorPortal.consentGated')}
         </span>
       </div>
 
@@ -100,18 +100,18 @@ export default function DoctorPatients() {
             ))}
           </div>
 
-          <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+          <div className="lg:col-span-2 glass-panel p-6 space-y-5">
             {detailLoading ? (
-              <div className="py-12 text-center text-xs text-slate-500">{t('common.loading')}</div>
+              <div className="py-12 text-center text-xs text-[#71849A]">{t('common.loading')}</div>
             ) : !detail ? (
-              <div className="py-12 text-center text-xs text-slate-500">{t('reports.selectTitle')}</div>
+              <div className="py-12 text-center text-xs text-[#71849A]">{t('reports.selectTitle')}</div>
             ) : (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#1557A6]/10">
                   <div>
-                    <h2 className="text-lg font-bold text-[#1e3a5f]">{detail.patient?.name}</h2>
-                    <p className="text-xs text-slate-500">
-                      ID: <span className="font-mono font-semibold">{detail.patient?.id}</span> ·{' '}
+                    <h2 className="text-lg font-bold text-[#103B70]">{detail.patient?.name}</h2>
+                    <p className="text-xs text-[#71849A]">
+                      ID: <span className="font-mono font-semibold text-[#1557A6]">{detail.patient?.id}</span> ·{' '}
                       {detail.patient?.age} {t('common.years')} · {trTerm(detail.patient?.gender)} · BP{' '}
                       {detail.patient?.systolic_bp}/{detail.patient?.diastolic_bp} mmHg
                     </p>
@@ -123,40 +123,40 @@ export default function DoctorPatients() {
                 </div>
 
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
-                    <Activity className="w-3.5 h-3.5 text-teal-600" /> {t('history.predictionsTitle', { count: detail.predictions?.length || 0 })}
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#71849A] mb-2 flex items-center gap-1.5">
+                    <Activity className="w-3.5 h-3.5 text-[#1557A6]" /> {t('history.predictionsTitle', { count: detail.predictions?.length || 0 })}
                   </h3>
                   {detail.predictions?.length ? (
                     <div className="space-y-2">
                       {detail.predictions.map((pr) => (
-                        <div key={pr.id} className="rounded-xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-between text-xs">
+                        <div key={pr.id} className="rounded-xl bg-[#EAF4FF]/60 border border-[#1557A6]/12 p-3 flex items-center justify-between text-xs">
                           <div>
-                            <span className="font-semibold capitalize text-slate-800">{pr.prediction_type}</span>
-                            <div className="text-[11px] text-slate-500">
+                            <span className="font-semibold capitalize text-[#18324D]">{pr.prediction_type}</span>
+                            <div className="text-[11px] text-[#71849A]">
                               {pr.created_at?.slice(0, 10)} · {pr.model_name || pr.model_source}
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
                             <RiskBadge level={pr.risk_level} />
-                            <span className="font-bold text-[#1e3a5f]">{pr.probability}%</span>
+                            <span className="font-bold text-[#103B70]">{pr.probability}%</span>
                           </div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-slate-400">{t('history.noPredictions')}</p>
+                    <p className="text-xs text-[#71849A]">{t('history.noPredictions')}</p>
                   )}
                 </div>
 
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-blue-600" /> {t('history.recordsTitle', { count: detail.health_records?.length || 0 })}
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#71849A] mb-2 flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-[#35B9D8]" /> {t('history.recordsTitle', { count: detail.health_records?.length || 0 })}
                   </h3>
                   {detail.health_records?.length ? (
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs">
                         <thead>
-                          <tr className="border-b border-slate-100 text-slate-400 text-left">
+                          <tr className="border-b border-[#1557A6]/10 text-[#71849A] text-left">
                             <th className="py-1.5 pr-2">{t('appointments.date')}</th>
                             <th className="py-1.5 pr-2">BP</th>
                             <th className="py-1.5 pr-2">{trTerm('Glucose')}</th>
@@ -164,10 +164,10 @@ export default function DoctorPatients() {
                             <th className="py-1.5">{trTerm('Cholesterol')}</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-[#1557A6]/10">
                           {detail.health_records.map((hr) => (
                             <tr key={hr.id}>
-                              <td className="py-2 pr-2 text-slate-500">{hr.recorded_at?.slice(0, 10)}</td>
+                              <td className="py-2 pr-2 text-[#71849A]">{hr.recorded_at?.slice(0, 10)}</td>
                               <td className="py-2 pr-2">{hr.systolic_bp ? `${hr.systolic_bp}/${hr.diastolic_bp}` : '—'}</td>
                               <td className="py-2 pr-2">{hr.glucose ?? '—'}</td>
                               <td className="py-2 pr-2">{hr.bmi ?? '—'}</td>
@@ -178,7 +178,7 @@ export default function DoctorPatients() {
                       </table>
                     </div>
                   ) : (
-                    <p className="text-xs text-slate-400">{t('history.noRecords')}</p>
+                    <p className="text-xs text-[#71849A]">{t('history.noRecords')}</p>
                   )}
                 </div>
               </>

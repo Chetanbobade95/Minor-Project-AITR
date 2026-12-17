@@ -126,19 +126,19 @@ export default function Dashboard() {
 
   // ─── render ─────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-slate-50 px-4 md:px-6 py-6 animate-fade-in">
+    <div className="space-y-6 animate-fade-in">
 
       {/* Demo Banner */}
       <DemoBanner />
 
       {/* ── Page Header ──────────────────────────────────────────────────────── */}
-      <div className="page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="glass-panel p-5 page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-0">
         <div>
-          <h1 className="text-2xl font-bold text-[#1e3a5f] flex items-center gap-2">
-            <span className="w-1 h-7 bg-teal-500 rounded-full" />
+          <h1 className="text-2xl font-bold text-[#103B70] flex items-center gap-2">
+            <span className="w-1.5 h-7 bg-[#35B9D8] rounded-full" />
             {isHindi ? 'क्लिनिकल डैशबोर्ड' : 'Clinical Dashboard'}
           </h1>
-          <p className="text-sm text-slate-500 mt-1 ml-3">{todayStr}</p>
+          <p className="text-sm text-[#71849A] mt-1 ml-3.5">{todayStr}</p>
         </div>
         <div className="flex items-center gap-3">
           <button
@@ -445,7 +445,7 @@ export default function Dashboard() {
                         <Link
                           to="/app/predict/diabetes"
                           title={isHindi ? 'आकलन चलाएं' : 'Run Prediction'}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-white bg-[#1e3a5f] hover:bg-teal-600 transition-all"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-white bg-[#1557A6] hover:bg-[#103B70] transition-all"
                         >
                           <Activity size={13} />
                           {isHindi ? 'आकलन' : 'Predict'}

@@ -3,7 +3,9 @@ echo ============================================
 echo   MediPredict AI - Starting Frontend Server
 echo ============================================
 cd /d "%~dp0"
-if exist "C:\Users\VICTUS\Downloads\node-portable\npm.cmd" (
+if exist "D:\tools\node\npm.cmd" (
+    set "PATH=D:\tools\node;%PATH%"
+) else if exist "C:\Users\VICTUS\Downloads\node-portable\npm.cmd" (
     set "PATH=C:\Users\VICTUS\Downloads\node-portable;%PATH%"
 )
 if not exist "node_modules" (

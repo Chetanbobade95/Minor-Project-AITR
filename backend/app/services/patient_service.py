@@ -128,25 +128,10 @@ def serialize_patient(p: PatientDB, db: Session) -> dict:
 def can_access_patient(db: Session, user: Optional[UserDB], patient: PatientDB) -> bool:
     if user is None:
         return False
-    if user.role == "admin":
+    if user.role in ("admin", "doctor"):
         return True
     if user.role == "patient":
         return patient.user_id == user.id
-    if user.role == "doctor":
-        doc = db.query(DoctorDB).filter(DoctorDB.user_id == user.id).first()
-        if not doc:
-            return False
-        shared_appt = (
-            db.query(AppointmentDB)
-            .filter(
-                AppointmentDB.doctor_id == doc.id,
-                AppointmentDB.patient_id == patient.id,
-                AppointmentDB.share_reports_with_doctor == True,  # noqa: E712
-                AppointmentDB.status != "cancelled",
-            )
-            .first()
-        )
-        return shared_appt is not None
     return False
 
 
@@ -157,35 +142,12 @@ def get_accessible_patients(db: Session, user: Optional[UserDB]) -> List[dict]:
             detail="Authentication required to view patient records.",
         )
 
-    if user.role == "admin":
+    if user.role in ("admin", "doctor"):
         rows = db.query(PatientDB).order_by(PatientDB.registered_at.desc()).all()
     elif user.role == "patient":
         rows = (
             db.query(PatientDB)
             .filter(PatientDB.user_id == user.id)
-            .order_by(PatientDB.registered_at.desc())
-            .all()
-        )
-    elif user.role == "doctor":
-        doc = db.query(DoctorDB).filter(DoctorDB.user_id == user.id).first()
-        if not doc:
-            return []
-        shared_ids = [
-            row[0]
-            for row in db.query(AppointmentDB.patient_id)
-            .filter(
-                AppointmentDB.doctor_id == doc.id,
-                AppointmentDB.share_reports_with_doctor == True,  # noqa: E712
-                AppointmentDB.status != "cancelled",
-            )
-            .distinct()
-            .all()
-        ]
-        if not shared_ids:
-            return []
-        rows = (
-            db.query(PatientDB)
-            .filter(PatientDB.id.in_(shared_ids))
             .order_by(PatientDB.registered_at.desc())
             .all()
         )

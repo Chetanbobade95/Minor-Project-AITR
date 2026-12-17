@@ -103,13 +103,13 @@ export default function UnifiedAssessment() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="bg-white/85 backdrop-blur-xl rounded-3xl border border-white p-6 shadow-glass flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-700 mb-1">
-            <Layers className="w-4 h-4" /> {t('unified.badge')}
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1557A6] mb-1">
+            <Layers className="w-4 h-4 text-[#35B9D8]" /> {t('unified.badge')}
           </div>
-          <h1 className="text-2xl font-bold text-[#1e3a5f]">{t('unified.title')}</h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <h1 className="text-2xl font-bold text-[#103B70]">{t('unified.title')}</h1>
+          <p className="text-xs text-[#71849A] mt-1">
             {t('unified.subtitle', {
               name: profile?.name || user?.full_name || trTerm('patient'),
               age: profile?.age || '—',
@@ -129,7 +129,7 @@ export default function UnifiedAssessment() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+      <form onSubmit={handleSubmit} className="bg-white/85 backdrop-blur-xl rounded-3xl border border-white p-6 shadow-glass space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label className="medical-label">{t('unified.fastingGlucose')}</label>
@@ -196,7 +196,7 @@ export default function UnifiedAssessment() {
             <ShieldCheck className="w-4 h-4 text-teal-600 flex-shrink-0" />
             {t('unified.savedNote', { id: profile?.id || '—' })}
           </div>
-          <button type="submit" disabled={loading} className="px-6 py-2.5 rounded-xl bg-[#1e3a5f] hover:bg-[#162d4a] text-white text-sm font-semibold disabled:opacity-60">
+          <button type="submit" disabled={loading} className="btn-primary px-6 py-2.5 text-sm disabled:opacity-60">
             {loading ? t('unified.runningBtn') : t('unified.runBtn')}
           </button>
         </div>
@@ -206,24 +206,24 @@ export default function UnifiedAssessment() {
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Diabetes Card */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div className="bg-white/85 backdrop-blur-xl rounded-3xl border border-white p-6 shadow-glass space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Activity className="w-5 h-5 text-teal-600" />
-                  <h2 className="text-base font-bold text-[#1e3a5f]">{t('unified.diabetesCard')}</h2>
+                  <Activity className="w-5 h-5 text-[#1557A6]" />
+                  <h2 className="text-base font-bold text-[#103B70]">{t('unified.diabetesCard')}</h2>
                 </div>
                 <RiskBadge level={result.diabetes?.level} />
               </div>
               <div className="flex items-baseline gap-3">
-                <span className="text-3xl font-extrabold text-[#1e3a5f]">{result.diabetes?.probability}%</span>
-                <span className="text-xs text-slate-500">{td(result.diabetes?.model)}</span>
+                <span className="text-3xl font-extrabold text-[#103B70]">{result.diabetes?.probability}%</span>
+                <span className="text-xs text-[#71849A]">{td(result.diabetes?.model)}</span>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">{td(result.diabetes?.plain_summary)}</p>
+              <p className="text-xs text-[#18324D] leading-relaxed">{td(result.diabetes?.plain_summary)}</p>
               <div className="space-y-1.5">
                 {(result.diabetes?.factors || []).slice(0, 4).map((f, i) => (
-                  <div key={i} className="flex items-center justify-between text-xs bg-slate-50 px-3 py-1.5 rounded-lg">
-                    <span className="font-medium text-slate-700">{trTerm(f.name)} ({trTerm(String(f.value))}{f.unit ? ` ${f.unit}` : ''})</span>
-                    <span className={f.direction === 'positive' ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-semibold'}>
+                  <div key={i} className="flex items-center justify-between text-xs bg-[#EAF4FF]/70 border border-[#D8EBFF] px-3 py-1.5 rounded-xl">
+                    <span className="font-medium text-[#18324D]">{trTerm(f.name)} ({trTerm(String(f.value))}{f.unit ? ` ${f.unit}` : ''})</span>
+                    <span className={f.direction === 'positive' ? 'text-[#E65353] font-semibold' : 'text-[#22A77A] font-semibold'}>
                       {f.shap_value != null ? `SHAP ${f.shap_value > 0 ? '+' : ''}${f.shap_value}` : f.contribution}
                     </span>
                   </div>
@@ -232,24 +232,24 @@ export default function UnifiedAssessment() {
             </div>
 
             {/* CV Card */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div className="bg-white/85 backdrop-blur-xl rounded-3xl border border-white p-6 shadow-glass space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Heart className="w-5 h-5 text-rose-600" />
-                  <h2 className="text-base font-bold text-[#1e3a5f]">{t('unified.cvCard')}</h2>
+                  <Heart className="w-5 h-5 text-[#E65353]" />
+                  <h2 className="text-base font-bold text-[#103B70]">{t('unified.cvCard')}</h2>
                 </div>
                 <RiskBadge level={result.cardiovascular?.level} />
               </div>
               <div className="flex items-baseline gap-3">
-                <span className="text-3xl font-extrabold text-[#1e3a5f]">{result.cardiovascular?.probability}%</span>
-                <span className="text-xs text-slate-500">{td(result.cardiovascular?.model)}</span>
+                <span className="text-3xl font-extrabold text-[#103B70]">{result.cardiovascular?.probability}%</span>
+                <span className="text-xs text-[#71849A]">{td(result.cardiovascular?.model)}</span>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">{td(result.cardiovascular?.plain_summary)}</p>
+              <p className="text-xs text-[#18324D] leading-relaxed">{td(result.cardiovascular?.plain_summary)}</p>
               <div className="space-y-1.5">
                 {(result.cardiovascular?.factors || []).slice(0, 4).map((f, i) => (
-                  <div key={i} className="flex items-center justify-between text-xs bg-slate-50 px-3 py-1.5 rounded-lg">
-                    <span className="font-medium text-slate-700">{trTerm(f.name)} ({trTerm(String(f.value))}{f.unit ? ` ${f.unit}` : ''})</span>
-                    <span className={f.direction === 'positive' ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-semibold'}>
+                  <div key={i} className="flex items-center justify-between text-xs bg-[#EAF4FF]/70 border border-[#D8EBFF] px-3 py-1.5 rounded-xl">
+                    <span className="font-medium text-[#18324D]">{trTerm(f.name)} ({trTerm(String(f.value))}{f.unit ? ` ${f.unit}` : ''})</span>
+                    <span className={f.direction === 'positive' ? 'text-[#E65353] font-semibold' : 'text-[#22A77A] font-semibold'}>
                       {f.shap_value != null ? `SHAP ${f.shap_value > 0 ? '+' : ''}${f.shap_value}` : f.contribution}
                     </span>
                   </div>
@@ -258,8 +258,8 @@ export default function UnifiedAssessment() {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-            <h3 className="text-sm font-bold text-[#1e3a5f]">{t('unified.combinedOverview')}</h3>
+          <div className="bg-white/85 backdrop-blur-xl rounded-3xl border border-white p-6 shadow-glass space-y-4">
+            <h3 className="text-sm font-bold text-[#103B70]">{t('unified.combinedOverview')}</h3>
             <ul className="space-y-1.5 text-xs text-slate-700">
               {(result.shared_risk_factors || []).map((s, idx) => (
                 <li key={idx} className="flex items-start gap-2">

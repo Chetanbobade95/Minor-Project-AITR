@@ -33,6 +33,7 @@ export const AppProvider = ({ children }) => {
   const [doctorSearchIntent, setDoctorSearchIntent] = useState(null)
   const [patientLocation, setPatientLocation] = useState(null)
   const [alerts, setAlerts] = useState([])
+  const [assistantOpen, setAssistantOpen] = useState(false)
   const [sessionReconnecting, setSessionReconnecting] = useState(false)
   const skipNextEffectRefreshRef = useRef(false)
   const refreshInFlightRef = useRef(false)
@@ -322,6 +323,8 @@ export const AppProvider = ({ children }) => {
       backendConnected,
       refreshBackendData,
       demoMode: !backendConnected,
+      assistantOpen,
+      setAssistantOpen,
     }}>
       {children}
     </AppContext.Provider>

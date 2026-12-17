@@ -53,9 +53,9 @@ const INITIAL_FORM = {
 }
 
 const RISK_CONFIG = {
-  Low:      { color: '#16a34a', bg: 'bg-green-50',  border: 'border-green-200',  text: 'text-green-800'  },
-  Moderate: { color: '#d97706', bg: 'bg-amber-50',  border: 'border-amber-200',  text: 'text-amber-800'  },
-  High:     { color: '#dc2626', bg: 'bg-red-50',    border: 'border-red-200',    text: 'text-red-800'    },
+  Low:      { color: '#22A77A', bg: 'bg-[#22A77A]/10', border: 'border-[#22A77A]/30', text: 'text-[#177e5b]' },
+  Moderate: { color: '#F0A83C', bg: 'bg-[#F0A83C]/10', border: 'border-[#F0A83C]/35', text: 'text-[#a3650d]' },
+  High:     { color: '#E65353', bg: 'bg-[#E65353]/10', border: 'border-[#E65353]/30', text: 'text-[#b93232]' },
 }
 
 const RECOMMENDATIONS = {
@@ -391,18 +391,20 @@ export default function CardiovascularPrediction() {
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-rose-50/30 pb-12">
+    <div className="space-y-6 pb-8 animate-fade-in">
       <DemoBanner message="Data shown is simulated for demonstration. Connect a live backend for real cardiovascular predictions." />
 
       {/* ── Page Header ─────────────────────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6">
+      <div className="glass-panel p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 flex items-center gap-2">
-              <Heart className="w-7 h-7 text-red-500" />
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#103B70] flex items-center gap-2.5">
+              <span className="w-10 h-10 rounded-2xl bg-[#E65353]/10 text-[#E65353] flex items-center justify-center border border-[#E65353]/25">
+                <Heart className="w-5 h-5" />
+              </span>
               {t('cardio.title')}
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-[#71849A]">
               {t('cardio.subtitle')}
             </p>
           </div>
@@ -410,20 +412,20 @@ export default function CardiovascularPrediction() {
       </div>
 
       {/* ── 2-Column Layout ──────────────────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+      <div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
 
           {/* ══════════════════════════════════════════════════════════════════
               LEFT COLUMN – INPUT FORM
           ══════════════════════════════════════════════════════════════════ */}
-          <div className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden">
+          <div className="glass-panel overflow-hidden">
             {/* Card header */}
-            <div className="px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-rose-700 to-red-500 text-white">
-              <h2 className="text-lg font-bold flex items-center gap-2">
-                <Heart className="w-5 h-5 text-red-200" />
+            <div className="px-6 py-4 bg-gradient-to-r from-[#103B70] via-[#1557A6] to-[#35B9D8] text-white">
+              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                <Heart className="w-5 h-5 text-[#D8EBFF]" />
                 {isHindi ? 'हृदय रोग जोखिम पैरामीटर' : 'Cardiovascular Risk Parameters'}
               </h2>
-              <p className="text-xs text-red-100 mt-0.5">
+              <p className="text-xs text-[#D8EBFF] mt-0.5">
                 {profile?.id ? `${t('diabetes.patientLinked')}: ${profile.id}` : (isHindi ? 'सटीक हृदय जोखिम आकलन के लिए सभी प्रासंगिक मान भरें' : 'Fill in all relevant fields for an accurate cardiac risk assessment')}
               </p>
             </div>
@@ -591,7 +593,7 @@ export default function CardiovascularPrediction() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-500 hover:from-rose-700 hover:to-red-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-base shadow-md transition-all duration-200 hover:shadow-lg"
+                  className="btn-primary flex-1 py-3.5 text-base disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <>
@@ -626,24 +628,24 @@ export default function CardiovascularPrediction() {
 
             {/* ── PLACEHOLDER ─────────────────────────────────────────── */}
             {!loading && !result && (
-              <div className="bg-white rounded-2xl shadow-md border border-slate-100 flex flex-col items-center justify-center py-20 px-8 text-center">
+              <div className="glass-panel flex flex-col items-center justify-center py-20 px-8 text-center">
                 <div className="relative mb-6">
-                  <div className="w-24 h-24 rounded-full bg-rose-50 flex items-center justify-center">
-                    <Heart className="w-12 h-12 text-rose-300" />
+                  <div className="w-24 h-24 rounded-full bg-[#EAF4FF] border border-[#D8EBFF] flex items-center justify-center">
+                    <Heart className="w-12 h-12 text-[#1557A6]" />
                   </div>
-                  <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-red-100 flex items-center justify-center border-2 border-white">
-                    <Zap className="w-4 h-4 text-red-500" />
+                  <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-[#35B9D8]/20 flex items-center justify-center border-2 border-white">
+                    <Zap className="w-4 h-4 text-[#1557A6]" />
                   </div>
                 </div>
-                <h3 className="text-lg font-bold text-slate-700 mb-2">{isHindi ? 'AI हृदय जोखिम आकलन' : 'AI Cardiac Risk Assessment'}</h3>
-                <p className="text-sm text-slate-400 max-w-xs leading-relaxed">
+                <h3 className="text-lg font-bold text-[#103B70] mb-2">{isHindi ? 'AI हृदय जोखिम आकलन' : 'AI Cardiac Risk Assessment'}</h3>
+                <p className="text-sm text-[#71849A] max-w-xs leading-relaxed">
                   {isHindi
                     ? 'मरीज के स्वास्थ्य माप दर्ज करें और हृदय रोग जोखिम आकलन देखने के लिए बटन दबाएं।'
-                    : <>Enter patient parameters and click <span className="font-semibold text-rose-600">{t('cardio.predictBtn')}</span> to see the AI-powered risk assessment and clinical recommendations.</>}
+                    : <>Enter patient parameters and click <span className="font-semibold text-[#1557A6]">{t('cardio.predictBtn')}</span> to see the AI-powered risk assessment and clinical recommendations.</>}
                 </p>
-                <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs text-slate-400">
+                <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs text-[#1557A6]">
                   {['Blood Pressure', 'Cholesterol', 'Age', 'BMI', 'Smoking', 'Glucose'].map(tag => (
-                    <span key={tag} className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-400 border border-rose-100">{td(tag)}</span>
+                    <span key={tag} className="px-3 py-1 rounded-full bg-[#EAF4FF] border border-[#D8EBFF]">{td(tag)}</span>
                   ))}
                 </div>
               </div>
@@ -651,10 +653,10 @@ export default function CardiovascularPrediction() {
 
             {/* ── LOADING ──────────────────────────────────────────────── */}
             {loading && (
-              <div className="bg-white rounded-2xl shadow-md border border-slate-100 flex flex-col items-center justify-center py-20">
+              <div className="glass-panel flex flex-col items-center justify-center py-20">
                 <LoadingSpinner />
-                <p className="mt-4 text-sm font-medium text-slate-500">{t('cardio.predicting')}</p>
-                <p className="text-xs text-slate-400 mt-1">{isHindi ? 'हृदय संबंधी पैरामीटर का विश्लेषण हो रहा है' : 'Processing cardiovascular parameters'}</p>
+                <p className="mt-4 text-sm font-medium text-[#18324D]">{t('cardio.predicting')}</p>
+                <p className="text-xs text-[#71849A] mt-1">{isHindi ? 'हृदय संबंधी पैरामीटर का विश्लेषण हो रहा है' : 'Processing cardiovascular parameters'}</p>
               </div>
             )}
 
@@ -663,12 +665,12 @@ export default function CardiovascularPrediction() {
               <div className="animate-fade-in space-y-5">
 
                 {/* 1. Risk Score Card */}
-                <div className={`bg-white rounded-2xl shadow-md border ${cfg.border} overflow-hidden`}>
+                <div className={`glass-panel border ${cfg.border} overflow-hidden`}>
                   <div className={`px-6 py-4 ${cfg.bg} border-b ${cfg.border}`}>
                     <div className="flex items-center justify-between">
                       <div>
-                        <h2 className="text-lg font-bold text-slate-800">{t('cardio.resultTitle')}</h2>
-                        <p className="text-xs text-slate-500 mt-0.5">{td(result?.model || 'Rule-Based Scoring Engine (Demo)')}</p>
+                        <h2 className="text-lg font-bold text-[#103B70]">{t('cardio.resultTitle')}</h2>
+                        <p className="text-xs text-[#71849A] mt-0.5">{td(result?.model || 'Rule-Based Scoring Engine (Demo)')}</p>
                       </div>
                       <RiskBadge level={riskLevel} />
                     </div>
@@ -722,18 +724,18 @@ export default function CardiovascularPrediction() {
 
                 {/* 2. Risk Factor Breakdown Chart */}
                 {factors.length > 0 && (
-                  <div className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden">
-                    <div className="px-6 py-4 border-b border-slate-100">
-                      <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                        <TrendingUp className="w-5 h-5 text-rose-500" />
+                  <div className="glass-panel overflow-hidden">
+                    <div className="px-6 py-4 border-b border-[#EAF4FF]">
+                      <h3 className="font-bold text-[#103B70] flex items-center gap-2">
+                        <TrendingUp className="w-5 h-5 text-[#1557A6]" />
                         {t('cardio.topFactors')}
                       </h3>
                       <div className="flex items-center gap-4 mt-1.5 text-xs">
-                        <span className="flex items-center gap-1 text-red-600">
-                          <span className="inline-block w-3 h-3 rounded bg-red-500" /> {t('common.increasesRisk')}
+                        <span className="flex items-center gap-1 text-[#E65353]">
+                          <span className="inline-block w-3 h-3 rounded bg-[#E65353]" /> {t('common.increasesRisk')}
                         </span>
-                        <span className="flex items-center gap-1 text-green-600">
-                          <span className="inline-block w-3 h-3 rounded bg-green-600" /> {t('common.decreasesRisk')}
+                        <span className="flex items-center gap-1 text-[#22A77A]">
+                          <span className="inline-block w-3 h-3 rounded bg-[#22A77A]" /> {t('common.decreasesRisk')}
                         </span>
                       </div>
                     </div>
@@ -744,10 +746,10 @@ export default function CardiovascularPrediction() {
                 )}
 
                 {/* 3. Vitals Summary */}
-                <div className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden">
-                  <div className="px-6 py-4 border-b border-slate-100">
-                    <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                      <Activity className="w-5 h-5 text-rose-500" />
+                <div className="glass-panel overflow-hidden">
+                  <div className="px-6 py-4 border-b border-[#EAF4FF]">
+                    <h3 className="font-bold text-[#103B70] flex items-center gap-2">
+                      <Activity className="w-5 h-5 text-[#1557A6]" />
                       {isHindi ? 'स्वास्थ्य माप सारांश' : 'Vitals Summary'}
                     </h3>
                   </div>
@@ -780,13 +782,13 @@ export default function CardiovascularPrediction() {
                 </div>
 
                 {/* 4. Clinical Recommendations */}
-                <div className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden">
-                  <div className="px-6 py-4 border-b border-slate-100">
-                    <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                      <CheckCircle className="w-5 h-5 text-rose-500" />
+                <div className="glass-panel overflow-hidden">
+                  <div className="px-6 py-4 border-b border-[#EAF4FF]">
+                    <h3 className="font-bold text-[#103B70] flex items-center gap-2">
+                      <CheckCircle className="w-5 h-5 text-[#22A77A]" />
                       {t('cardio.recsTitle')}
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-[#71849A] mt-0.5">
                       {isHindi ? `${trRisk(riskLevel)} श्रेणी के आधार पर सुझाव` : `Based on ${riskLevel?.toLowerCase()} risk classification`}
                     </p>
                   </div>
@@ -797,13 +799,13 @@ export default function CardiovascularPrediction() {
 
                 {/* 5. Risk Visualization (donut) */}
                 {factors.length > 0 && (
-                  <div className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden">
-                    <div className="px-6 py-4 border-b border-slate-100">
-                      <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                        <Heart className="w-5 h-5 text-rose-500" />
+                  <div className="glass-panel overflow-hidden">
+                    <div className="px-6 py-4 border-b border-[#EAF4FF]">
+                      <h3 className="font-bold text-[#103B70] flex items-center gap-2">
+                        <Heart className="w-5 h-5 text-[#E65353]" />
                         {isHindi ? 'जोखिम कारकों का योगदान' : 'Risk Factor Contribution'}
                       </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-[#71849A] mt-0.5">
                         {isHindi ? 'कुल जोखिम स्कोर में प्रत्येक कारक का सापेक्ष भार' : 'Relative weight of each factor in the overall risk score'}
                       </p>
                     </div>
@@ -817,7 +819,7 @@ export default function CardiovascularPrediction() {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-colors"
+                  className="btn-outline w-full py-3 text-sm"
                 >
                   <RotateCcw className="w-4 h-4" />
                   {isHindi ? 'नया आकलन शुरू करें' : 'New Assessment'}

@@ -120,9 +120,9 @@ export default function ElevatedRiskDoctorAlert({ condition, riskLevel, probabil
             <button
               type="button"
               onClick={handleFindDoctors}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1e3a5f] hover:bg-teal-700 text-white font-semibold text-sm shadow-sm hover:shadow-md transition-all duration-200"
+              className="btn-primary text-sm py-2.5 px-5"
             >
-              <MapPin className="w-4 h-4 text-teal-300" />
+              <MapPin className="w-4 h-4 text-[#35B9D8]" />
               {isHindi ? 'मेरे पास डॉक्टर खोजें' : 'Find Doctors Near Me'}
               <ArrowRight className="w-4 h-4" />
             </button>

@@ -157,20 +157,20 @@ export default function RegisterPage() {
   const errRing = 'border-red-500 bg-red-50/40 text-red-900 focus:border-red-500 focus:ring-red-200'
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-teal-50/40 flex items-center justify-center p-4 py-10">
-      <div className="w-full max-w-lg bg-white rounded-2xl shadow-medical border border-slate-100 overflow-hidden">
-        <div className="px-6 py-6 bg-gradient-to-r from-[#0f1f38] to-[#1e3a5f] text-white">
+    <div className="min-h-screen flex items-center justify-center p-4 py-10">
+      <div className="w-full max-w-lg glass-panel overflow-hidden shadow-medical">
+        <div className="px-6 py-6 bg-gradient-to-br from-[#103B70] via-[#1557A6] to-[#35B9D8] text-white">
           <div className="flex items-center justify-between gap-2 mb-3">
             <Link to="/" className="inline-flex items-center gap-2.5">
               <BrandLogo className="w-10 h-10" />
-              <span className="font-bold text-lg">
-                {t('common.brand')} <span className="text-teal-400">{t('common.brandAi')}</span>
+              <span className="font-bold text-lg text-white">
+                {t('common.brand')} <span className="text-[#D8EBFF]">{t('common.brandAi')}</span>
               </span>
             </Link>
             <LanguageSwitcher dark />
           </div>
-          <h1 className="text-xl font-bold">{t('auth.createAccountTitle')}</h1>
-          <p className="text-xs text-slate-300 mt-1">{t('auth.createAccountSubtitle')}</p>
+          <h1 className="text-xl font-bold text-white">{t('auth.createAccountTitle')}</h1>
+          <p className="text-xs text-[#D8EBFF] mt-1">{t('auth.createAccountSubtitle')}</p>
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4">
@@ -196,8 +196,8 @@ export default function RegisterPage() {
                 }}
                 className={`py-2.5 rounded-xl text-xs font-semibold border transition-all ${
                   form.role === r.id
-                    ? 'bg-[#1e3a5f] text-white border-[#1e3a5f] shadow-sm'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    ? 'bg-[#1557A6] text-white border-[#1557A6] shadow-sm'
+                    : 'bg-[#EAF4FF]/70 text-[#18324D] border-[#D8EBFF] hover:bg-[#D8EBFF]'
                 }`}
               >
                 {r.label}
@@ -351,7 +351,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm shadow transition-colors disabled:opacity-60"
+            className="btn-primary w-full py-3 text-sm disabled:opacity-60"
           >
             {loading ? t('auth.creatingAccount') : t('auth.createAccountTitle')}
             {!loading && <ArrowRight className="w-4 h-4" />}
@@ -373,15 +373,15 @@ export default function RegisterPage() {
             onError={(msg) => setError(msg)}
           />
 
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">
+          <div className="pt-2 border-t border-[#EAF4FF] flex items-center justify-between text-xs">
+            <span className="text-[#71849A]">
               {t('auth.alreadyHaveAccount')}{' '}
-              <Link to="/login" className="text-teal-600 font-semibold hover:underline">
+              <Link to="/login" className="text-[#1557A6] font-semibold hover:underline">
                 {t('common.signIn')}
               </Link>
             </span>
-            <span className="inline-flex items-center gap-1 text-slate-400">
-              <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
+            <span className="inline-flex items-center gap-1 text-[#71849A]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#1557A6]" />
               JWT
             </span>
           </div>

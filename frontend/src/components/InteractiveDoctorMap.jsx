@@ -201,22 +201,22 @@ export default function InteractiveDoctorMap({
   const selectedDoctor = doctors.find((d) => d.id === selectedDoctorId)
 
   return (
-    <div className="bg-white rounded-2xl shadow-card border border-slate-100 overflow-hidden flex flex-col">
+    <div className="glass-panel overflow-hidden flex flex-col">
       {/* Map Header */}
-      <div className="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+      <div className="px-5 py-3.5 border-b border-[#1557A6]/10 flex flex-wrap items-center justify-between gap-2 bg-[#EAF4FF]/70">
         <div className="flex items-center gap-2">
-          <MapPin className="w-4 h-4 text-teal-600" />
-          <h3 className="text-sm font-bold text-[#1e3a5f]">{isHindi ? 'इंटरैक्टिव क्लिनिक मानचित्र' : 'Interactive Clinic Map'}</h3>
+          <MapPin className="w-4 h-4 text-[#1557A6]" />
+          <h3 className="text-sm font-bold text-[#103B70]">{isHindi ? 'इंटरैक्टिव क्लिनिक मानचित्र' : 'Interactive Clinic Map'}</h3>
         </div>
-        <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600">
+        <div className="flex items-center gap-3 text-[11px] font-medium text-[#18324D]">
           <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-teal-600 inline-block" /> {isHindi ? 'आप' : 'You'}
+            <span className="w-2.5 h-2.5 rounded-full bg-[#35B9D8] inline-block" /> {isHindi ? 'आप' : 'You'}
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#1e3a5f] inline-block" /> {isHindi ? 'मधुमेह/एंडोक्राइन' : 'Diabetes/Endocrine'}
+            <span className="w-2.5 h-2.5 rounded-full bg-[#103B70] inline-block" /> {isHindi ? 'मधुमेह/एंडोक्राइन' : 'Diabetes/Endocrine'}
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-red-600 inline-block" /> {isHindi ? 'हृदय रोग' : 'Cardiology'}
+            <span className="w-2.5 h-2.5 rounded-full bg-[#E65353] inline-block" /> {isHindi ? 'हृदय रोग' : 'Cardiology'}
           </span>
         </div>
       </div>
@@ -246,19 +246,19 @@ export default function InteractiveDoctorMap({
 
       {/* Selected Doctor Bar below map */}
       {selectedDoctor && (
-        <div className="px-5 py-3.5 bg-teal-50/60 border-t border-teal-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="px-5 py-3.5 bg-[#EAF4FF]/80 border-t border-[#35B9D8]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-teal-700 uppercase tracking-wide">
+            <p className="text-xs font-semibold text-[#1557A6] uppercase tracking-wide">
               {isHindi ? 'मानचित्र पर चयनित' : 'Selected on Map'} · {trTerm(selectedDoctor.specialty)}
             </p>
-            <p className="text-sm font-bold text-[#1e3a5f] truncate">{selectedDoctor.name}</p>
-            <p className="text-xs text-slate-600 truncate">{selectedDoctor.address}</p>
+            <p className="text-sm font-bold text-[#103B70] truncate">{selectedDoctor.name}</p>
+            <p className="text-xs text-[#71849A] truncate">{selectedDoctor.address}</p>
           </div>
           <a
             href={buildDirectionsUrl(selectedDoctor, location)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1e3a5f] hover:bg-teal-700 text-white text-xs font-semibold flex-shrink-0 transition-colors"
+            className="btn-primary text-xs py-2 px-3.5 flex-shrink-0"
           >
             {t('doctors.directions')}
             <ExternalLink className="w-3.5 h-3.5" />

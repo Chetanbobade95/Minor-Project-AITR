@@ -1,7 +1,9 @@
 # MediPredict AI - Quick Start Script (PowerShell)
-$portableNode = "C:\Users\VICTUS\Downloads\node-portable"
-if (Test-Path "$portableNode\npm.cmd") {
-    $env:PATH = "$portableNode;$env:PATH"
+foreach ($candidate in @("D:\tools\node", "C:\Users\VICTUS\Downloads\node-portable")) {
+    if (Test-Path "$candidate\npm.cmd") {
+        $env:PATH = "$candidate;$env:PATH"
+        break
+    }
 }
 Set-Location $PSScriptRoot
 if (-not (Test-Path "node_modules")) {

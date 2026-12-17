@@ -128,6 +128,7 @@ function App() {
             <Route path="predict/diabetes" element={<RoleRoute allowedRoles={['patient', 'admin']}><DiabetesPrediction /></RoleRoute>} />
             <Route path="predict/cardiovascular" element={<RoleRoute allowedRoles={['patient', 'admin']}><CardiovascularPrediction /></RoleRoute>} />
             <Route path="assess/unified" element={<RoleRoute allowedRoles={['patient', 'admin']}><UnifiedAssessment /></RoleRoute>} />
+            <Route path="predict/unified" element={<Navigate to="/app/assess/unified" replace />} />
             <Route path="explainable-ai" element={<RoleRoute allowedRoles={['patient', 'doctor', 'admin']}><ExplainableAI /></RoleRoute>} />
             <Route path="reports/scanner" element={<RoleRoute allowedRoles={['patient', 'admin']}><MedicalReportScanner /></RoleRoute>} />
             <Route path="forecast" element={<RoleRoute allowedRoles={['patient', 'admin']}><WhatIfSimulator /></RoleRoute>} />

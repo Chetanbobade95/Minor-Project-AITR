@@ -13,9 +13,9 @@ import { useApp } from '../context/AppContext'
 import { useLanguage } from '../context/LanguageContext'
 import api from '../services/api'
 
-function SectionHeader({ icon: Icon, title, color = 'text-[#1e3a5f]' }) {
+function SectionHeader({ icon: Icon, title, color = 'text-[#103B70]' }) {
   return (
-    <div className="flex items-center gap-2 pb-2 mb-4 border-b border-slate-200">
+    <div className="flex items-center gap-2 pb-2 mb-4 border-b border-[#1557A6]/15">
       <Icon size={17} className={color} />
       <h3 className={`text-sm font-bold uppercase tracking-wider ${color}`}>{title}</h3>
     </div>
@@ -127,15 +127,15 @@ export default function PatientReport() {
   if (!isAuthenticated) {
     return (
       <div className="medical-card max-w-xl mx-auto text-center py-12 space-y-4">
-        <div className="w-14 h-14 rounded-2xl bg-slate-100 text-[#1e3a5f] flex items-center justify-center mx-auto">
+        <div className="w-14 h-14 rounded-2xl bg-[#EAF4FF] text-[#103B70] flex items-center justify-center mx-auto">
           <Lock className="w-7 h-7" />
         </div>
-        <h1 className="text-xl font-bold text-[#1e3a5f]">{t('reports.signInTitle')}</h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="text-xl font-bold text-[#103B70]">{t('reports.signInTitle')}</h1>
+        <p className="text-sm text-[#71849A]">
           {t('reports.signInDesc')}
         </p>
         <div className="flex justify-center gap-3">
-          <Link to="/login" className="btn-teal">{t('common.signIn')}</Link>
+          <Link to="/login" className="btn-primary">{t('common.signIn')}</Link>
           <Link to="/register" className="btn-outline">{t('common.createAccount')}</Link>
         </div>
       </div>
@@ -143,34 +143,34 @@ export default function PatientReport() {
   }
 
   return (
-    <div className="flex flex-col lg:flex-row min-h-[75vh] bg-slate-100 rounded-2xl overflow-hidden border border-slate-200 print:bg-white print:block">
+    <div className="flex flex-col lg:flex-row min-h-[75vh] glass-panel overflow-hidden print:bg-white print:block">
       {/* Left Patient List Panel */}
-      <aside className="w-full lg:w-72 flex-shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col print:hidden">
-        <div className="px-5 py-4 border-b border-slate-200 bg-gradient-to-r from-[#0f1f38] to-[#1e3a5f]">
+      <aside className="w-full lg:w-72 flex-shrink-0 bg-white/75 border-b lg:border-b-0 lg:border-r border-[#1557A6]/12 flex flex-col print:hidden">
+        <div className="px-5 py-4 border-b border-[#1557A6]/12 gradient-navy">
           <h2 className="text-white font-bold text-sm uppercase tracking-widest flex items-center gap-2">
             <User size={15} /> {t('reports.sidebarTitle')}
           </h2>
-          <p className="text-slate-300 text-xs mt-0.5">{t('reports.recordsFor', { count: patients.length, role: trTerm(user?.role) })}</p>
+          <p className="text-[#D8EBFF] text-xs mt-0.5">{t('reports.recordsFor', { count: patients.length, role: trTerm(user?.role) })}</p>
         </div>
 
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-100 max-h-64 lg:max-h-none">
+        <div className="flex-1 overflow-y-auto divide-y divide-[#1557A6]/10 max-h-64 lg:max-h-none">
           {patients.length === 0 ? (
-            <p className="text-xs text-slate-400 p-5 text-center">{t('reports.noPatients')}</p>
+            <p className="text-xs text-[#71849A] p-5 text-center">{t('reports.noPatients')}</p>
           ) : (
             patients.map(p => (
               <button
                 key={p.id}
                 onClick={() => setSelectedId(p.id)}
-                className={`w-full text-left px-4 py-3.5 transition-all hover:bg-blue-50 ${
-                  selectedId === p.id ? 'bg-blue-50 border-l-4 border-[#1e3a5f]' : 'border-l-4 border-transparent'
+                className={`w-full text-left px-4 py-3.5 transition-all hover:bg-[#EAF4FF] ${
+                  selectedId === p.id ? 'bg-[#EAF4FF] border-l-4 border-[#1557A6]' : 'border-l-4 border-transparent'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-semibold text-slate-800">{p.name}</p>
-                    <p className="text-xs text-slate-400">{p.id} · {p.age} {t('common.years')} · {trTerm(p.gender)}</p>
+                    <p className="text-sm font-semibold text-[#18324D]">{p.name}</p>
+                    <p className="text-xs text-[#71849A]">{p.id} · {p.age} {t('common.years')} · {trTerm(p.gender)}</p>
                   </div>
-                  <ChevronRight size={14} className="text-slate-400" />
+                  <ChevronRight size={14} className="text-[#71849A]" />
                 </div>
               </button>
             ))
@@ -205,8 +205,8 @@ export default function PatientReport() {
           <div className="space-y-5">
             <div className="flex items-center justify-between flex-wrap gap-3 print:hidden">
               <div>
-                <h2 className="text-lg font-bold text-[#1e3a5f]">{t('reports.title')}</h2>
-                <p className="text-xs text-slate-500">{report.patient.name} · {report.report_id}</p>
+                <h2 className="text-lg font-bold text-[#103B70]">{t('reports.title')}</h2>
+                <p className="text-xs text-[#71849A]">{report.patient.name} · {report.report_id}</p>
               </div>
               <div className="flex gap-2">
                 <button
@@ -233,8 +233,8 @@ export default function PatientReport() {
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl shadow-card border border-slate-200 overflow-hidden">
-              <div className="px-6 py-5 bg-gradient-to-r from-[#0f1f38] to-[#1e3a5f] text-white flex flex-wrap items-center justify-between gap-4">
+            <div className="bg-white/90 rounded-2xl shadow-card border border-[#1557A6]/12 overflow-hidden">
+              <div className="px-6 py-5 gradient-navy text-white flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <BrandLogo className="w-11 h-11" />
                   <div>

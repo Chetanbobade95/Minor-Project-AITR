@@ -55,8 +55,8 @@ function NavBar({ onGetStarted, onSignIn }) {
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center gap-3">
             <BrandLogo className="w-10 h-10" />
-            <span className={`font-bold text-lg tracking-tight ${scrolled ? "text-[#1e3a5f]" : "text-white"}`}>
-              MediPredict <span className="text-teal-500">AI</span>
+            <span className={`font-bold text-lg tracking-tight ${scrolled ? "text-[#103B70]" : "text-white"}`}>
+              MediPredict <span className="text-[#35B9D8]">AI</span>
             </span>
           </div>
 
@@ -86,7 +86,7 @@ function NavBar({ onGetStarted, onSignIn }) {
             </button>
             <button
               onClick={onGetStarted}
-              className="text-sm font-semibold px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg transition-colors shadow-sm"
+              className="text-sm font-semibold px-5 py-2 bg-gradient-to-r from-[#1557A6] to-[#35B9D8] hover:brightness-105 text-white rounded-full transition-all shadow-sm"
             >
               {t("landing.getStarted")}
             </button>
@@ -161,32 +161,32 @@ export default function LandingPage() {
       icon: Activity,
       title: t("landing.featDiabetesTitle"),
       description: t("landing.featDiabetesDesc"),
-      iconBg: "bg-blue-100",
-      iconColor: "text-blue-600",
+      iconBg: "bg-[#EAF4FF] border border-[#D8EBFF]",
+      iconColor: "text-[#1557A6]",
       route: "/app/predict/diabetes",
     },
     {
       icon: Heart,
       title: t("landing.featCvTitle"),
       description: t("landing.featCvDesc"),
-      iconBg: "bg-red-100",
-      iconColor: "text-red-500",
+      iconBg: "bg-[#E65353]/10 border border-[#E65353]/25",
+      iconColor: "text-[#E65353]",
       route: "/app/predict/cardiovascular",
     },
     {
       icon: Brain,
       title: t("landing.featExplainTitle"),
       description: t("landing.featExplainDesc"),
-      iconBg: "bg-purple-100",
-      iconColor: "text-purple-600",
+      iconBg: "bg-[#35B9D8]/15 border border-[#35B9D8]/30",
+      iconColor: "text-[#103B70]",
       route: "/app/explainable-ai",
     },
     {
       icon: FileScan,
       title: t("landing.featScannerTitle"),
       description: t("landing.featScannerDesc"),
-      iconBg: "bg-teal-100",
-      iconColor: "text-teal-600",
+      iconBg: "bg-[#22A77A]/15 border border-[#22A77A]/25",
+      iconColor: "text-[#22A77A]",
       route: "/app/reports/scanner",
     },
   ];
@@ -203,15 +203,12 @@ export default function LandingPage() {
       <NavBar onGetStarted={handleGetStarted} onSignIn={handleSignIn} />
 
       {/* Hero */}
-      <section
-        className="relative min-h-screen flex flex-col justify-center overflow-hidden"
-        style={{ background: "linear-gradient(135deg, #1e3a5f 0%, #0f2544 50%, #0a1628 100%)" }}
-      >
+      <section className="relative min-h-screen flex flex-col justify-center overflow-hidden gradient-hero">
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16">
           <div className="max-w-4xl mx-auto text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-teal-500/40 bg-teal-900/30 mb-8">
-              <div className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" />
-              <span className="text-teal-400 text-xs font-semibold uppercase tracking-widest">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#35B9D8]/40 bg-white/10 backdrop-blur-md mb-8">
+              <div className="w-1.5 h-1.5 rounded-full bg-[#35B9D8] animate-pulse" />
+              <span className="text-[#D8EBFF] text-xs font-semibold uppercase tracking-widest">
                 {t("landing.heroBadge")}
               </span>
             </div>
@@ -221,7 +218,7 @@ export default function LandingPage() {
               <span
                 className="block"
                 style={{
-                  background: "linear-gradient(90deg, #0d9488, #3b82f6)",
+                  background: "linear-gradient(90deg, #35B9D8, #D8EBFF)",
                   WebkitBackgroundClip: "text",
                   WebkitTextFillColor: "transparent",
                   backgroundClip: "text",
@@ -231,37 +228,37 @@ export default function LandingPage() {
               </span>
             </h1>
 
-            <p className="text-lg sm:text-xl text-white/75 leading-relaxed mb-10 max-w-2xl mx-auto">
+            <p className="text-lg sm:text-xl text-white/80 leading-relaxed mb-10 max-w-2xl mx-auto">
               {t("landing.heroSubtitle")}
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-14">
               <button
                 onClick={handleGetStarted}
-                className="flex items-center gap-2 px-8 py-3.5 bg-teal-600 hover:bg-teal-500 text-white font-semibold rounded-xl transition-all shadow-lg"
+                className="flex items-center gap-2 px-8 py-3.5 bg-[#35B9D8] hover:bg-[#5ec9e3] text-[#103B70] font-bold rounded-full transition-all shadow-lg"
               >
                 {t("landing.getStarted")}
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
                 onClick={handleExploreFeatures}
-                className="flex items-center gap-2 px-8 py-3.5 border border-white/30 hover:border-white/60 text-white font-semibold rounded-xl transition-all hover:bg-white/10"
+                className="flex items-center gap-2 px-8 py-3.5 border border-white/30 hover:border-white/60 text-white font-semibold rounded-full transition-all hover:bg-white/10 backdrop-blur-sm"
               >
                 {t("landing.exploreFeatures")}
               </button>
             </div>
 
-            <div className="flex flex-wrap justify-center gap-4 text-xs text-white/80">
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15">
-                <Zap className="w-3.5 h-3.5 text-teal-400" />
-                {isHindi ? "प्रशिक्षित ML मॉडल (SHAP)" : "Trained ML + SHAP"}
+            <div className="flex flex-wrap justify-center gap-3 text-xs text-white/90">
+              <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md">
+                <Zap className="w-3.5 h-3.5 text-[#35B9D8]" />
+                {isHindi ? "प्रशिक्षित ML मॉडल (SHAP)" : "Trained ML + 3D Digital Twin"}
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15">
-                <Clock className="w-3.5 h-3.5 text-teal-400" />
+              <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md">
+                <Clock className="w-3.5 h-3.5 text-[#35B9D8]" />
                 {isHindi ? "द्विभाषी: English और हिंदी" : "Bilingual: English & हिंदी"}
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15">
-                <Shield className="w-3.5 h-3.5 text-teal-400" />
+              <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md">
+                <Shield className="w-3.5 h-3.5 text-[#35B9D8]" />
                 {isHindi ? "RBAC सुरक्षित रिकॉर्ड" : "RBAC Protected Records"}
               </span>
             </div>
@@ -270,18 +267,18 @@ export default function LandingPage() {
       </section>
 
       {/* Features */}
-      <section id="features" className="py-20 bg-white">
+      <section id="features" className="py-20 bg-white/70 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-100 mb-4">
-              <span className="text-teal-600 text-xs font-semibold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#EAF4FF] border border-[#D8EBFF] mb-4">
+              <span className="text-[#1557A6] text-xs font-semibold uppercase tracking-wider">
                 {t("landing.capabilitiesBadge")}
               </span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-[#1e3a5f] mb-4">
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-[#103B70] mb-4">
               {t("landing.capabilitiesTitle")}
             </h2>
-            <p className="text-gray-500 max-w-2xl mx-auto text-base">
+            <p className="text-[#71849A] max-w-2xl mx-auto text-base">
               {t("landing.capabilitiesSubtitle")}
             </p>
           </div>
@@ -292,16 +289,16 @@ export default function LandingPage() {
                 key={title}
                 type="button"
                 onClick={() => handleFeatureClick(route)}
-                className="text-left bg-white border border-gray-100 hover:border-teal-300 rounded-2xl p-6 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 cursor-pointer flex flex-col justify-between group"
+                className="text-left glass-panel p-6 hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col justify-between group"
               >
                 <div>
-                  <div className={`w-12 h-12 ${iconBg} rounded-xl flex items-center justify-center mb-5`}>
+                  <div className={`w-12 h-12 ${iconBg} rounded-2xl flex items-center justify-center mb-5`}>
                     <Icon className={`w-6 h-6 ${iconColor}`} />
                   </div>
-                  <h3 className="font-bold text-[#1e3a5f] text-base mb-2.5 group-hover:text-teal-700 transition-colors">{title}</h3>
-                  <p className="text-gray-500 text-sm leading-relaxed">{description}</p>
+                  <h3 className="font-bold text-[#103B70] text-base mb-2.5 group-hover:text-[#1557A6] transition-colors">{title}</h3>
+                  <p className="text-[#71849A] text-sm leading-relaxed">{description}</p>
                 </div>
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-teal-600">
+                <div className="mt-4 pt-3 border-t border-[#EAF4FF] flex items-center justify-between text-xs font-semibold text-[#1557A6]">
                   <span>{isHindi ? "खोलें" : "Open"}</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </div>
@@ -312,25 +309,25 @@ export default function LandingPage() {
       </section>
 
       {/* How It Works */}
-      <section id="how-it-works" className="py-20 bg-slate-50">
+      <section id="how-it-works" className="py-20 bg-[#EAF4FF]/70">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-[#1e3a5f] mb-3">{t("landing.howTitle")}</h2>
-            <p className="text-gray-500 max-w-xl mx-auto text-base">{t("landing.howSubtitle")}</p>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-[#103B70] mb-3">{t("landing.howTitle")}</h2>
+            <p className="text-[#71849A] max-w-xl mx-auto text-base">{t("landing.howSubtitle")}</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {steps.map(({ step, title, description, icon: Icon }) => (
-              <div key={step} className="bg-white rounded-2xl border border-slate-200 p-6 text-center shadow-sm">
+              <div key={step} className="glass-panel p-6 text-center">
                 <div
-                  className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4"
-                  style={{ background: "linear-gradient(135deg, #0d9488, #3b82f6)" }}
+                  className="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm"
+                  style={{ background: "linear-gradient(135deg, #103B70, #35B9D8)" }}
                 >
                   <Icon className="w-5 h-5 text-white" />
                 </div>
-                <div className="text-xs font-mono font-bold text-teal-600 mb-1">{step}</div>
-                <h3 className="font-bold text-[#1e3a5f] text-base mb-2">{title}</h3>
-                <p className="text-gray-500 text-sm leading-relaxed">{description}</p>
+                <div className="text-xs font-mono font-bold text-[#1557A6] mb-1">{step}</div>
+                <h3 className="font-bold text-[#103B70] text-base mb-2">{title}</h3>
+                <p className="text-[#71849A] text-sm leading-relaxed">{description}</p>
               </div>
             ))}
           </div>
@@ -338,14 +335,14 @@ export default function LandingPage() {
       </section>
 
       {/* About & Footer */}
-      <section id="about" className="py-16 bg-white border-t border-slate-100">
+      <section id="about" className="py-16 bg-white/80 backdrop-blur-md border-t border-[#D8EBFF]">
         <div className="max-w-4xl mx-auto px-4 text-center space-y-4">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1e3a5f]">{t("landing.aboutTitle")}</h2>
-          <p className="text-gray-600 text-sm sm:text-base leading-relaxed">{t("landing.aboutDesc")}</p>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#103B70]">{t("landing.aboutTitle")}</h2>
+          <p className="text-[#18324D] text-sm sm:text-base leading-relaxed">{t("landing.aboutDesc")}</p>
           <div className="pt-2">
             <button
               onClick={handleGetStarted}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[#1e3a5f] hover:bg-[#162d4a] text-white font-semibold rounded-xl text-sm shadow"
+              className="btn-primary px-7 py-3 text-sm rounded-full"
             >
               {t("landing.getStarted")} <ArrowRight className="w-4 h-4" />
             </button>
@@ -353,14 +350,14 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <footer className="py-8 bg-[#0a1628] text-white/60 text-xs">
+      <footer className="py-8 bg-[#103B70] text-white/75 text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <BrandLogo className="w-7 h-7" />
-            <Lock className="w-3.5 h-3.5 text-teal-400" />
+            <Lock className="w-3.5 h-3.5 text-[#35B9D8]" />
             <span>© {new Date().getFullYear()} MediPredict AI</span>
           </div>
-          <p className="text-center md:text-right max-w-2xl text-white/50">{t("landing.disclaimerFooter")}</p>
+          <p className="text-center md:text-right max-w-2xl text-white/70">{t("landing.disclaimerFooter")}</p>
         </div>
       </footer>
     </div>

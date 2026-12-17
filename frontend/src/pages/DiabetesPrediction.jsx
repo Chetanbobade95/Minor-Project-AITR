@@ -52,9 +52,9 @@ const REFERENCE_ROWS = [
 ]
 
 const RISK_CONFIG = {
-  Low: { color: '#16a34a', bg: 'bg-green-50', border: 'border-green-200', text: 'text-green-800', bar: '#16a34a' },
-  Moderate: { color: '#d97706', bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-800', bar: '#d97706' },
-  High: { color: '#dc2626', bg: 'bg-red-50', border: 'border-red-200', text: 'text-red-800', bar: '#dc2626' },
+  Low: { color: '#22A77A', bg: 'bg-[#22A77A]/10', border: 'border-[#22A77A]/30', text: 'text-[#177e5b]', bar: '#22A77A' },
+  Moderate: { color: '#F0A83C', bg: 'bg-[#F0A83C]/10', border: 'border-[#F0A83C]/35', text: 'text-[#a3650d]', bar: '#F0A83C' },
+  High: { color: '#E65353', bg: 'bg-[#E65353]/10', border: 'border-[#E65353]/30', text: 'text-[#b93232]', bar: '#E65353' },
 }
 
 const RECOMMENDATIONS = {
@@ -369,18 +369,20 @@ export default function DiabetesPrediction() {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-teal-50/30 pb-12">
+    <div className="space-y-6 pb-8 animate-fade-in">
       <DemoBanner />
 
       {/* ── Page Header ───────────────────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6">
+      <div className="glass-panel p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-navy-900 flex items-center gap-2">
-              <Activity className="w-7 h-7 text-teal-500" />
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#103B70] flex items-center gap-2.5">
+              <span className="w-10 h-10 rounded-2xl bg-[#EAF4FF] text-[#1557A6] flex items-center justify-center border border-[#D8EBFF]">
+                <Activity className="w-5 h-5" />
+              </span>
               {t('diabetes.title')}
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-[#71849A]">
               {t('diabetes.subtitle')}
             </p>
           </div>
@@ -388,19 +390,19 @@ export default function DiabetesPrediction() {
       </div>
 
       {/* ── 2-Column Layout ───────────────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+      <div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
 
           {/* ════════════════════════════════════════════════════════════════
               LEFT COLUMN – INPUT FORM
           ════════════════════════════════════════════════════════════════ */}
-          <div className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-navy-900 to-teal-700 text-white">
-              <h2 className="text-lg font-bold flex items-center gap-2">
-                <Activity className="w-5 h-5 text-teal-300" />
+          <div className="glass-panel overflow-hidden">
+            <div className="px-6 py-4 bg-gradient-to-r from-[#103B70] via-[#1557A6] to-[#35B9D8] text-white">
+              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                <Activity className="w-5 h-5 text-[#D8EBFF]" />
                 {isHindi ? 'मरीज स्वास्थ्य पैरामीटर' : 'Patient Health Parameters'}
               </h2>
-              <p className="text-xs text-teal-100 mt-0.5">
+              <p className="text-xs text-[#D8EBFF] mt-0.5">
                 {profile?.id ? `${t('diabetes.patientLinked')}: ${profile.id}` : (isHindi ? 'सटीक आकलन के लिए सभी प्रासंगिक मान भरें' : 'Fill in all relevant fields for accurate assessment')}
               </p>
             </div>
@@ -512,7 +514,7 @@ export default function DiabetesPrediction() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-base shadow-md transition-all duration-200 hover:shadow-lg"
+                className="btn-primary w-full py-3.5 text-base disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <>
@@ -538,24 +540,24 @@ export default function DiabetesPrediction() {
 
             {/* ── PLACEHOLDER ──────────────────────────────────────────── */}
             {!loading && !result && (
-              <div className="bg-white rounded-2xl shadow-md border border-slate-100 flex flex-col items-center justify-center py-20 px-8 text-center">
+              <div className="glass-panel flex flex-col items-center justify-center py-20 px-8 text-center">
                 <div className="relative mb-6">
-                  <div className="w-24 h-24 rounded-full bg-teal-50 flex items-center justify-center">
-                    <Activity className="w-12 h-12 text-teal-300" />
+                  <div className="w-24 h-24 rounded-full bg-[#EAF4FF] flex items-center justify-center border border-[#D8EBFF]">
+                    <Activity className="w-12 h-12 text-[#1557A6]" />
                   </div>
-                  <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-navy-100 flex items-center justify-center border-2 border-white">
-                    <Zap className="w-4 h-4 text-teal-500" />
+                  <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-[#35B9D8]/20 flex items-center justify-center border-2 border-white">
+                    <Zap className="w-4 h-4 text-[#1557A6]" />
                   </div>
                 </div>
-                <h3 className="text-lg font-bold text-slate-700 mb-2">{isHindi ? 'AI जोखिम आकलन' : 'AI Risk Assessment'}</h3>
-                <p className="text-sm text-slate-400 max-w-xs leading-relaxed">
+                <h3 className="text-lg font-bold text-[#103B70] mb-2">{isHindi ? 'AI जोखिम आकलन' : 'AI Risk Assessment'}</h3>
+                <p className="text-sm text-[#71849A] max-w-xs leading-relaxed">
                   {isHindi
                     ? 'मरीज के स्वास्थ्य माप दर्ज करें और AI जोखिम आकलन व क्लिनिकल सलाह देखने के लिए बटन दबाएं।'
-                    : <>Enter patient parameters and click <span className="font-semibold text-teal-600">{t('diabetes.predictBtn')}</span> to see the AI-powered risk assessment and clinical recommendations.</>}
+                    : <>Enter patient parameters and click <span className="font-semibold text-[#1557A6]">{t('diabetes.predictBtn')}</span> to see the AI-powered risk assessment and clinical recommendations.</>}
                 </p>
-                <div className="mt-6 flex flex-wrap justify-center gap-3 text-xs text-slate-400">
+                <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs text-[#1557A6]">
                   {['Glucose', 'BMI', 'Age', 'Insulin', 'Blood Pressure'].map((tag) => (
-                    <span key={tag} className="px-2.5 py-1 rounded-full bg-slate-100">
+                    <span key={tag} className="px-3 py-1 rounded-full bg-[#EAF4FF] border border-[#D8EBFF]">
                       {td(tag)}
                     </span>
                   ))}
@@ -565,10 +567,10 @@ export default function DiabetesPrediction() {
 
             {/* ── LOADING ───────────────────────────────────────────────── */}
             {loading && (
-              <div className="bg-white rounded-2xl shadow-md border border-slate-100 flex flex-col items-center justify-center py-20">
+              <div className="glass-panel flex flex-col items-center justify-center py-20">
                 <LoadingSpinner />
-                <p className="mt-4 text-sm font-medium text-slate-500">{t('diabetes.predicting')}</p>
-                <p className="text-xs text-slate-400 mt-1">{isHindi ? 'स्वास्थ्य पैरामीटर का विश्लेषण किया जा रहा है' : 'Processing health parameters'}</p>
+                <p className="mt-4 text-sm font-medium text-[#18324D]">{t('diabetes.predicting')}</p>
+                <p className="text-xs text-[#71849A] mt-1">{isHindi ? 'स्वास्थ्य पैरामीटर का विश्लेषण किया जा रहा है' : 'Processing health parameters'}</p>
               </div>
             )}
 
@@ -576,12 +578,12 @@ export default function DiabetesPrediction() {
             {result && !loading && cfg && (
               <>
                 {/* 1. Risk Header Card */}
-                <div className={`bg-white rounded-2xl shadow-md border ${cfg.border} overflow-hidden`}>
+                <div className={`glass-panel border ${cfg.border} overflow-hidden`}>
                   <div className={`px-6 py-4 ${cfg.bg} border-b ${cfg.border}`}>
                     <div className="flex items-center justify-between">
                       <div>
-                        <h2 className="text-lg font-bold text-slate-800">{t('diabetes.resultTitle')}</h2>
-                        <p className="text-xs text-slate-500 mt-0.5">{td(result?.model || 'Rule-Based Scoring Engine (Demo)')}</p>
+                        <h2 className="text-lg font-bold text-[#103B70]">{t('diabetes.resultTitle')}</h2>
+                        <p className="text-xs text-[#71849A] mt-0.5">{td(result?.model || 'Rule-Based Scoring Engine (Demo)')}</p>
                       </div>
                       <RiskBadge level={riskLevel} />
                     </div>
@@ -643,18 +645,18 @@ export default function DiabetesPrediction() {
 
                 {/* 2. Contributing Factors */}
                 {factors.length > 0 && (
-                  <div className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden">
-                    <div className="px-6 py-4 border-b border-slate-100">
-                      <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                        <TrendingUp className="w-5 h-5 text-teal-500" />
+                  <div className="glass-panel overflow-hidden">
+                    <div className="px-6 py-4 border-b border-[#EAF4FF]">
+                      <h3 className="font-bold text-[#103B70] flex items-center gap-2">
+                        <TrendingUp className="w-5 h-5 text-[#1557A6]" />
                         {t('diabetes.topFactors')}
                       </h3>
                       <div className="flex items-center gap-4 mt-1.5 text-xs">
-                        <span className="flex items-center gap-1 text-red-600">
-                          <span className="inline-block w-3 h-3 rounded bg-red-500" /> {t('common.increasesRisk')}
+                        <span className="flex items-center gap-1 text-[#E65353]">
+                          <span className="inline-block w-3 h-3 rounded bg-[#E65353]" /> {t('common.increasesRisk')}
                         </span>
-                        <span className="flex items-center gap-1 text-green-600">
-                          <span className="inline-block w-3 h-3 rounded bg-green-600" /> {t('common.decreasesRisk')}
+                        <span className="flex items-center gap-1 text-[#22A77A]">
+                          <span className="inline-block w-3 h-3 rounded bg-[#22A77A]" /> {t('common.decreasesRisk')}
                         </span>
                       </div>
                     </div>
@@ -665,13 +667,13 @@ export default function DiabetesPrediction() {
                 )}
 
                 {/* 3. Clinical Recommendations */}
-                <div className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden">
-                  <div className="px-6 py-4 border-b border-slate-100">
-                    <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                      <CheckCircle className="w-5 h-5 text-teal-500" />
+                <div className="glass-panel overflow-hidden">
+                  <div className="px-6 py-4 border-b border-[#EAF4FF]">
+                    <h3 className="font-bold text-[#103B70] flex items-center gap-2">
+                      <CheckCircle className="w-5 h-5 text-[#22A77A]" />
                       {t('diabetes.recsTitle')}
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-[#71849A] mt-0.5">
                       {isHindi ? `${trRisk(riskLevel)} श्रेणी के आधार पर सुझाव` : `Based on ${riskLevel.toLowerCase()} risk classification`}
                     </p>
                   </div>
@@ -685,7 +687,7 @@ export default function DiabetesPrediction() {
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm shadow transition-colors"
+                    className="btn-primary flex-1 py-3 text-sm"
                   >
                     <Download className="w-4 h-4" />
                     {t('reports.print')}
@@ -693,7 +695,7 @@ export default function DiabetesPrediction() {
                   <button
                     type="button"
                     onClick={handleReset}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-colors"
+                    className="btn-outline flex-1 py-3 text-sm"
                   >
                     <RotateCcw className="w-4 h-4" />
                     {t('diabetes.reset')}

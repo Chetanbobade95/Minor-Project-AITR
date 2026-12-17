@@ -56,24 +56,24 @@ export default function PatientOnboarding() {
 
   if (profile?.profile_completed) {
     return (
-      <div className="max-w-2xl mx-auto mt-8 bg-white rounded-2xl border border-slate-200 shadow-medical p-8 text-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+      <div className="max-w-2xl mx-auto mt-8 glass-panel p-8 text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-[#22A77A]/15 text-[#22A77A] flex items-center justify-center mx-auto">
           <CheckCircle2 className="w-6 h-6" />
         </div>
-        <h1 className="text-xl font-bold text-[#1e3a5f]">{t('onboarding.alreadyTitle')}</h1>
-        <p className="text-sm text-slate-600">{t('onboarding.alreadyDesc', { id: profile.id })}</p>
+        <h1 className="text-xl font-bold text-[#103B70]">{t('onboarding.alreadyTitle')}</h1>
+        <p className="text-sm text-[#71849A]">{t('onboarding.alreadyDesc', { id: profile.id })}</p>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <button
             type="button"
             onClick={() => navigate('/app/dashboard')}
-            className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold"
+            className="btn-primary px-5 py-2.5 text-sm"
           >
             {t('onboarding.goDashboard')}
           </button>
           <button
             type="button"
             onClick={() => navigate('/app/profile')}
-            className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-semibold"
+            className="btn-outline px-5 py-2.5 text-sm"
           >
             {t('onboarding.editProfile')}
           </button>
@@ -125,16 +125,16 @@ export default function PatientOnboarding() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <div className="bg-gradient-to-r from-[#0f1f38] to-[#1e3a5f] rounded-2xl p-6 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="gradient-navy rounded-3xl p-6 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-glass">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-300 mb-1">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#35B9D8] mb-1">
             <UserCheck className="w-4 h-4" /> {t('onboarding.badge')}
           </div>
-          <h1 className="text-2xl font-bold">{t('onboarding.title')}</h1>
-          <p className="text-xs text-slate-300 mt-1">{t('onboarding.subtitle')}</p>
+          <h1 className="text-2xl font-bold text-white">{t('onboarding.title')}</h1>
+          <p className="text-xs text-[#D8EBFF] mt-1">{t('onboarding.subtitle')}</p>
         </div>
-        <div className="bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-left sm:text-right flex-shrink-0">
-          <div className="text-[11px] uppercase tracking-wider text-teal-200">{t('onboarding.permanentId')}</div>
+        <div className="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl px-4 py-2.5 text-left sm:text-right flex-shrink-0">
+          <div className="text-[11px] uppercase tracking-wider text-[#D8EBFF]">{t('onboarding.permanentId')}</div>
           <div className="text-lg font-mono font-bold text-white">{profile?.id || '—'}</div>
         </div>
       </div>
@@ -155,7 +155,7 @@ export default function PatientOnboarding() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 shadow-medical p-6 space-y-5">
+      <form onSubmit={handleSubmit} className="glass-panel p-6 space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="medical-label">{t('profile.fullName')}</label>
@@ -244,15 +244,15 @@ export default function PatientOnboarding() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <ShieldCheck className="w-4 h-4 text-teal-600" />
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#1557A6]/10">
+          <div className="flex items-center gap-2 text-xs text-[#71849A]">
+            <ShieldCheck className="w-4 h-4 text-[#1557A6]" />
             {t('onboarding.savedNotice', { id: profile?.id || '—' })}
           </div>
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow disabled:opacity-60"
+            className="btn-primary text-sm py-2.5 px-6 disabled:opacity-60"
           >
             {saving ? t('onboarding.savingBtn') : t('onboarding.submitBtn')}
             {!saving && <ArrowRight className="w-4 h-4" />}

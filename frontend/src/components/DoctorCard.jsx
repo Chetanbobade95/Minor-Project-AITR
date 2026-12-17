@@ -28,34 +28,34 @@ export default function DoctorCard({
   return (
     <div
       onClick={() => onSelect?.(doctor)}
-      className={`rounded-2xl bg-white border transition-all duration-200 p-5 cursor-pointer ${
+      className={`rounded-3xl bg-white/85 backdrop-blur-xl border transition-all duration-200 p-5 cursor-pointer ${
         isSelected
-          ? 'border-teal-500 ring-2 ring-teal-500/20 shadow-hover'
-          : 'border-slate-100 shadow-card hover:shadow-hover hover:border-slate-200'
+          ? 'border-[#1557A6] ring-2 ring-[#35B9D8]/35 shadow-hover'
+          : 'border-white shadow-glass hover:shadow-hover hover:border-[#D8EBFF]'
       }`}
     >
       {/* Top row: Specialty + Source/Verification status + Distance */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1e3a5f] text-white">
-            <Stethoscope className="w-3 h-3 text-teal-300" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#103B70] text-white">
+            <Stethoscope className="w-3 h-3 text-[#35B9D8]" />
             {trTerm(doctor.specialty)}
           </span>
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
-            <Building2 className="w-3 h-3 text-slate-500" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#EAF4FF] text-[#18324D] border border-[#D8EBFF]">
+            <Building2 className="w-3 h-3 text-[#1557A6]" />
             {trTerm(doctor.facilityType)}
           </span>
         </div>
 
         {doctor.distanceKm != null && (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#35B9D8]/15 text-[#103B70] border border-[#35B9D8]/35">
             {t('doctors.distanceKm', { km: doctor.distanceKm })}
           </span>
         )}
       </div>
 
       {/* Name & Source notice */}
-      <h3 className="text-base font-bold text-[#1e3a5f] leading-snug">{doctor.name}</h3>
+      <h3 className="text-base font-bold text-[#103B70] leading-snug">{doctor.name}</h3>
 
       {/* Secondary specialties if hospital/multispecialty */}
       {doctor.secondarySpecialties?.length > 0 && (
@@ -139,7 +139,7 @@ export default function DoctorCard({
         {hasPhone ? (
           <a
             href={`tel:${doctor.phone}`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1557A6] hover:bg-[#103B70] text-white text-xs font-semibold transition-colors"
           >
             <Phone className="w-3.5 h-3.5" />
             {t('doctors.callNow')}
@@ -149,7 +149,7 @@ export default function DoctorCard({
             type="button"
             disabled
             title={isHindi ? 'फ़ोन नंबर उपलब्ध नहीं है' : 'Contact number unavailable for this entry'}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-100 text-slate-400 text-xs font-semibold cursor-not-allowed"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EAF4FF] text-[#71849A] text-xs font-semibold cursor-not-allowed"
           >
             <Phone className="w-3.5 h-3.5" />
             {isHindi ? 'कॉल अनुपलब्ध' : 'Call Unavailable'}
@@ -160,7 +160,7 @@ export default function DoctorCard({
           href={directionsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1e3a5f] hover:bg-[#152949] text-white text-xs font-semibold transition-colors"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#103B70] hover:bg-[#1557A6] text-white text-xs font-semibold transition-colors"
         >
           <Navigation className="w-3.5 h-3.5" />
           {t('doctors.directions')}
@@ -172,7 +172,7 @@ export default function DoctorCard({
             href={doctor.verifiedBookingUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-teal-600 text-teal-700 hover:bg-teal-50 text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#35B9D8]/50 bg-[#EAF4FF]/60 text-[#1557A6] hover:bg-[#D8EBFF] text-xs font-semibold transition-colors"
           >
             <CalendarCheck className="w-3.5 h-3.5" />
             {t('doctors.bookVisit')}

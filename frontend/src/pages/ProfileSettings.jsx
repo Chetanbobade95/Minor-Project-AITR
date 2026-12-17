@@ -113,17 +113,17 @@ export default function ProfileSettings() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 animate-fade-in">
-      <div className="page-header flex flex-wrap items-center justify-between gap-3">
+      <div className="glass-panel p-5 page-header flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#1e3a5f] flex items-center gap-2">
-            <User className="w-6 h-6 text-teal-600" />
+          <h1 className="text-2xl font-bold text-[#103B70] flex items-center gap-2">
+            <User className="w-6 h-6 text-[#1557A6]" />
             {t('profile.title')}
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-sm text-[#71849A] mt-0.5">
             {user?.email} · {trTerm(user?.role)}
             {profile?.id && (
               <>
-                {' '}· {t('patientDash.permanentId')}: <span className="font-mono font-bold text-[#1e3a5f]">{profile.id}</span>
+                {' '}· {t('patientDash.permanentId')}: <span className="font-mono font-bold text-[#103B70]">{profile.id}</span>
               </>
             )}
           </p>
@@ -232,19 +232,19 @@ export default function ProfileSettings() {
           </>
         )}
 
-        <label className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs text-slate-700">
+        <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#EAF4FF]/70 border border-[#35B9D8]/25 cursor-pointer text-xs text-[#18324D]">
           <input
             type="checkbox"
             checked={form.consent_data_processing}
             onChange={(e) => setForm((p) => ({ ...p, consent_data_processing: e.target.checked }))}
-            className="mt-0.5 rounded text-teal-600"
+            className="mt-0.5 rounded text-[#1557A6]"
           />
           <span>
             <strong>{t('profile.consentStrong')}</strong> {t('profile.consentDesc')}
           </span>
         </label>
 
-        <button type="submit" disabled={saving} className="btn-teal w-full justify-center">
+        <button type="submit" disabled={saving} className="btn-primary w-full justify-center">
           {saving ? t('common.saving') : t('profile.saveBtn')}
         </button>
 
